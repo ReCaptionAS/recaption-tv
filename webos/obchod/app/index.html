@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ReCaption</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Invisible full-screen background video (owner's request 24 Nov 2026, experimental): LG documentation says
+     the screensaver does not start while full-screen video plays – app.js (blokujSporic) feeds it a still
+     black picture from a canvas so the TV does not fall into the screensaver during play. Not verified on a real TV, may not work. -->
+<video id="protiSporici" muted loop playsinline style="position:fixed;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none"></video>
+
+<!-- Home (since 1.5.17 only the first time, then straight to the game on the remembered HDMI; Back during play returns here):
+     HDMI inputs, below them the status (ReCaption · connected / searching and lines from Android), Help, Language, Phone address, Connection status, Exit -->
+<div id="domu" class="strana">
+  <div class="hlavicka">
+    <div class="znacka">ReCaption</div>
+    <div class="podnadpis" data-t="nadpis"></div>
+  </div>
+
+  <p class="krok" data-t="otazka"></p>
+  <div class="rada">
+    <div class="tl hdmi" data-akce="hdmi" data-hdmi="1">HDMI 1</div>
+    <div class="tl hdmi" data-akce="hdmi" data-hdmi="2">HDMI 2</div>
+    <div class="tl hdmi" data-akce="hdmi" data-hdmi="3">HDMI 3</div>
+    <div class="tl hdmi" data-akce="hdmi" data-hdmi="4">HDMI 4</div>
+  </div>
+  <div id="domu-stav"></div>
+  <div class="rada pet">
+    <div class="tl mensi" data-akce="napoveda" data-t="tl_napoveda"></div>
+    <div class="tl mensi" data-akce="jazyk" data-t="tl_jazyk"></div>
+    <div class="tl mensi" data-akce="adresa" data-t="tl_adresa"></div>
+    <div class="tl mensi" data-akce="stav" data-t="tl_stav"></div>
+    <div class="tl mensi" data-akce="konec" data-t="tl_konec"></div>
+  </div>
+  <p class="drobne" data-t="ovladani"></p>
+</div>
+
+<!-- Game: picture from the HDMI input with the translation bar over it -->
+<div id="hra" class="strana">
+  <div id="obraz"></div>
+  <div id="hlaseni"></div>
+  <div id="pomale"></div>
+</div>
+
+<!-- Demo: what the translation looks like, without a PlayStation and without a phone -->
+<div id="ukazka" class="strana">
+  <div class="scena">
+    <div class="stitek" data-t="uk_stitek"></div>
+    <div class="uk-text" data-t="uk_popis"></div>
+    <div id="original"></div>
+  </div>
+</div>
+
+<!-- Help; top right License (since 1.6.3), Demo (since 1.5.17 only from here) and Back -->
+<div id="napoveda" class="strana">
+  <div id="np-zkouska" class="tl" data-t="tl_zkouska"></div>
+  <div id="np-licence" class="tl" data-t="tl_licence"></div>
+  <div id="np-ukazka" class="tl" data-t="tl_ukazka"></div>
+  <div class="znacka">ReCaption</div>
+  <h1 data-t="np_nadpis"></h1>
+  <div class="kroky">
+    <div class="bod"><i>1</i><span data-t="np_1"></span></div>
+    <div class="bod"><i>2</i><span data-t="np_2"></span></div>
+    <div class="bod"><i>3</i><span data-t="np_3"></span></div>
+    <div class="bod"><i>4</i><span data-t="np_4"></span></div>
+    <div class="bod"><i>5</i><span data-t="np_5"></span></div>
+  </div>
+  <p class="drobne" data-t="np_sony"></p>
+</div>
+
+<!-- License (since 1.6.3): from Help, Back / OK returns to Help -->
+<div id="licence" class="strana">
+  <div class="znacka">ReCaption</div>
+  <h1 data-t="lc_nadpis"></h1>
+  <div class="kroky">
+    <div class="bod"><span data-t="lc_1"></span></div>
+    <div class="bod"><span data-t="lc_2"></span></div>
+  </div>
+</div>
+
+<!-- TV test (since 1.6.18): from Help (top right, left of License); Measure, Send, Back. Samples are in zkouska/ -->
+<div id="zkouska" class="strana">
+  <div class="znacka">ReCaption</div>
+  <h1 data-t="zk_nadpis"></h1>
+  <p class="zk-popis" data-t="zk_popis"></p>
+  <div class="rada">
+    <div id="zk-zmerit" class="tl mensi vybrane" data-t="zk_zmerit"></div>
+    <div id="zk-poslat" class="tl mensi sede" data-t="zk_poslat"></div>
+  </div>
+  <div id="zk-stav"></div>
+  <div id="zk-vysledky"></div>
+</div>
+
+<!-- Translation bar (game and demo), in-game objective (own element, since 1.5.11) and Back button (demo, Help) -->
+<div id="pruh"><span id="titulek"></span></div>
+<div id="ukol"></div>
+<div id="menupopis"></div>
+<div id="menunadpis"></div>
+<div id="menuseznam"></div>
+<div id="roh"></div>
+<div id="predmety"></div>
+<div id="menupolozky"></div>
+<div id="telefon"></div>
+<div id="telefonpres"></div>
+<div id="zpet" class="tl vybrane" data-t="tl_zpet"></div>
+<div id="panel"></div>
+<div id="kafe"></div>
+<!-- Prompt before exiting (since 1.6.0): Back or Exit on the home screen; default Stay -->
+<div id="dotaz">
+  <div class="dz-okno">
+    <div class="dz-text" data-t="kd_otazka"></div>
+    <div class="rada">
+      <div id="dz-ne" class="tl mensi vybrane" data-t="kd_ne"></div>
+      <div id="dz-ano" class="tl mensi" data-t="kd_ano"></div>
+    </div>
+  </div>
+</div>
+<!-- Phone address (since 1.6.10): manual entry when the TV cannot find the phone on the network itself. OK applies, Back cancels -->
+<div id="rucni">
+  <div class="dz-okno">
+    <div class="dz-text" data-t="ra_nadpis"></div>
+    <div class="ra-popis" data-t="ra_popis"></div>
+    <input id="ra-pole" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="192.168.1.23">
+    <div id="ra-chyba"></div>
+    <div class="ra-ovladani" data-t="ra_ovladani"></div>
+  </div>
+</div>
+<!-- Connection status (since 1.6.10): full-screen overview even without a connection to the phone; OK / Back closes -->
+<div id="spojstav"><div id="ss-obsah"></div></div>
+
+<!-- platforma.js differs for LG and Samsung, the other files are the same (see app.js) -->
+<script src="platforma.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

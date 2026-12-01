@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ReCaption for Samsung TVs (Tizen). The version must match VERZE in platforma.js
+     (checked by the APK build). The ReCaption package is 10 letters/digits per Tizen rules;
+     application id = package + "." + name. The signature (author + distributor) is added to the package only by
+     the Samsung tool on the user's side (or Apps2Samsung) – see README.md.
+     The widget id (address) is https://recaption.pages.dev/tizen since 1.6.19 (previously the old repository's address);
+     the package and application id do not change – by them the TV and Apps2Samsung recognize the installed ReCaption (SamsungWgt.WIDGET_ID). -->
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="https://recaption.pages.dev/tizen" version="1.6.21" viewmodes="maximized">
+    <tizen:application id="ReCaption1.ReCaption" package="ReCaption1" required_version="2.3"/>
+    <content src="index.html"/>
+    <feature name="http://tizen.org/feature/screen.size.all"/>
+    <icon src="icon.png"/>
+    <name>ReCaption</name>
+    <tizen:profile name="tv-samsung"/>
+    <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
+    <tizen:privilege name="http://tizen.org/privilege/tv.window"/>
+    <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+    <tizen:privilege name="http://tizen.org/privilege/internet"/>
+    <tizen:privilege name="http://tizen.org/privilege/system"/>
+    <tizen:privilege name="http://tizen.org/privilege/power"/>
+    <access origin="*" subdomains="true"/>
+</widget>

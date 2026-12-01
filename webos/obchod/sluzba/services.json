@@ -1,0 +1,15 @@
+{
+  "id": "cz.recaption.tv.sluzba",
+  "description": "ReCaption: the phone's address on the home network for the TV app",
+  "services": [
+    {
+      "name": "cz.recaption.tv.sluzba",
+      "description": "Receives the phone's 'here is the phone' message and passes its address to the TV app",
+      "commands": [
+        { "name": "poslouchej", "description": "Subscribe to phone addresses (subscribe: true)", "public": true },
+        { "name": "schopnosti", "description": "TV test: Node version, CPU, memory, UDP", "public": true },
+        { "name": "odeslat", "description": "TV test: report with the result to the ReCaption report inbox (only there)", "public": true }
+      ]
+    }
+  ]
+}
