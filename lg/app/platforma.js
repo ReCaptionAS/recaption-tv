@@ -76,7 +76,7 @@
 
   window.ReCaptionTv = {
     platforma: 'webos',
-    verze: '1.6.21',
+    verze: '1.7.0',
     // The special package for the LG store (task :app:lgObchod) has true here: without the Support (button) square.
     // In the repo and in regular releases (APK, tv.yml, upload from the phone) always false. Do not change by hand.
     obchod: false,

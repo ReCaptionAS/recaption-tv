@@ -1,53 +1,18 @@
 ReCaption TV app
 Copyright (c) 2026 ReCaption – MIT License (see LICENSE)
 
-Third-party components
-======================
-
-1. Bundled in the app package
------------------------------
+Third-party components bundled in the app package
+==================================================
 
 Noto Sans Devanagari, Noto Sans Hebrew, Noto Sans Thai (Regular, Bold; WOFF)
-  Files: tizen/app/fonty/*.woff, webos/obchod/app/fonty/*.woff
+  Files: samsung/fonty/*.woff, lg/app/fonty/*.woff
   Copyright 2022 The Noto Project Authors
   (https://github.com/notofonts/devanagari, https://github.com/notofonts/hebrew,
    https://github.com/notofonts/thai)
-  License: SIL Open Font License 1.1 – full text in tizen/app/fonty/OFL.txt
-  (the same file is in webos/obchod/app/fonty/).
+  License: SIL Open Font License 1.1 – full text in samsung/fonty/OFL.txt
+  (the same file is in lg/app/fonty/).
 
-The sample frame and subtitle strip for the TV test (tizen/app/zkouska/, webos/obchod/app/zkouska/)
-are ReCaption's own work (a synthetic picture and sentence), MIT like the rest of this repository.
+The sample frame for the TV test (samsung/zkouska/, lg/app/zkouska/) is ReCaption's own work
+(a synthetic picture), MIT like the rest of this repository.
 
-The zkTinyH264 function in app.js is an ES5 rewrite of the wrapper from the h264decoder package:
-
-  ISC License – Copyright (c) Logan R. Kearsley
-
-  Permission to use, copy, modify, and/or distribute this software for any purpose with or
-  without fee is hereby granted, provided that the above copyright notice and this permission
-  notice appear in all copies.
-
-  THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS
-  SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE
-  AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
-  WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT,
-  NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
-  PERFORMANCE OF THIS SOFTWARE.
-
-2. Downloaded only by the TV test, not bundled
-----------------------------------------------
-
-Help → TV test, after the user presses "Measure", downloads these libraries from
-https://recaption.pages.dev/d/tv-zkouska/ only to measure what the TV can do. The app does not use
-them for anything else and never updates itself.
-
-tesseract.js 7.0.0 (tesseract.min.js, worker.min.js)
-  Copyright (c) 2016 Jerome Wu and contributors – Apache License 2.0
-  https://github.com/naptha/tesseract.js
-tesseract.js-core 7.0.0 (tesseract-core-lstm.wasm.js, tesseract-core-simd-lstm.wasm.js)
-  Tesseract OCR (Google and contributors), WebAssembly build by the tesseract.js authors
-  Apache License 2.0 – https://github.com/naptha/tesseract.js-core
-eng.traineddata (tessdata_best 4.0.0_best_int)
-  Google and contributors – Apache License 2.0 – https://github.com/tesseract-ocr/tessdata_best
-h264decoder 1.0.0 (h264.wasm – TinyH264, H.264 Baseline)
-  Logan R. Kearsley – ISC License – https://github.com/gliese1337/h264decoder
-  The decoder itself is TinyH264 / the Android H.264 software decoder – Apache License 2.0
+The app downloads and runs no code from the internet.

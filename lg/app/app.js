@@ -57,23 +57,21 @@
       ss_zesite: 'Telefon se ohlásil z',
       tl_zkouska: 'Zkouška TV',
       zk_nadpis: 'Zkouška TV',
-      zk_popis: 'Změří, co tahle televize umí (prohlížeč, procesor, rozbalení obrázku, čtení textu). Pomůže vývoji: podle výsledků z různých televizí poznáme, kde by ReCaption mohl časem běžet i bez telefonu. Nic osobního se neměří ani neposílá.',
+      zk_popis: 'Změří, co tahle televize umí (prohlížeč, procesor, rozbalení obrázku). Pomůže vývoji: podle výsledků z různých televizí poznáme, kde by ReCaption mohl časem běžet i bez telefonu. Nic osobního se neměří ani neposílá.',
       zk_zmerit: 'Změřit',
       zk_poslat: 'Poslat',
-      zk_uvod: 'OK na Změřit spustí zkoušku (do minuty; stáhne asi 7 MB).',
+      zk_uvod: 'OK na Změřit spustí zkoušku (pár sekund).',
       zk_meri: 'Měří se…',
       zk_snimek: 'Rozbalení vzorového obrázku…',
-      zk_cteni: 'Čtení vzorového titulku…',
-      zk_stahuji: 'Stahuje se %s MB…',
       zk_hotovo: 'Hotovo. Poslat výsledek vývojářům?',
       zk_posilam: 'Posílá se…',
       zk_poslano: 'Odesláno. Kód: %s',
       zk_poslano_tel: 'Odesláno přes telefon. Kód: %s',
       zk_neposlano: 'Odeslat se nepodařilo',
-      zk_ano: 'ano', zk_ne: 'ne', zk_jader: 'jader', zk_vlakna: 'vlákna', zk_nacteni: 'načtení', zk_shoda: 'shoda',
+      zk_ano: 'ano', zk_ne: 'ne', zk_jader: 'jader', zk_vlakna: 'vlákna',
       zk_r_tv: 'Televize', zk_r_prohlizec: 'Prohlížeč', zk_r_js: 'Výpočet (skóre)', zk_r_sluzba: 'Služba v TV',
-      zk_r_snimek: 'Rozbalení obrázku 720p', zk_r_cteni: 'Čtení textu', zk_r_precteno: 'Přečteno',
-      zk_r_stazeni: 'Staženo', zk_r_celkem: 'Celkem',
+      zk_r_snimek: 'Rozbalení obrázku 720p',
+      zk_r_celkem: 'Celkem',
       kd_otazka: 'Ukončit ReCaption?',
       kd_ano: 'Ukončit',
       kd_ne: 'Zůstat',
@@ -93,8 +91,9 @@
       np_4: 'Tady v televizi vybrat vstup HDMI s PlayStationem. Volba se zapamatuje – příště se hra ukáže hned po spuštění. Televize si ReCaption v síti najde sama.',
       np_5: 'Při hře: OK otevře nabídku (pozadí, písmo, barva, okraj, poloha, originál, jména, vstup HDMI). Jde i bez spojení s telefonem. Zpět vrátí úvodní obrazovku.',
       lc_nadpis: 'Licence',
-      lc_1: 'Aplikace ReCaption pro TV je otevřená pod licencí MIT – zdroj: github.com/ReCaptionAS/recaption-tv',
-      lc_2: 'Licence použitých písem a knihoven jsou tamtéž v souboru NOTICE. Ostatní aplikace ReCaption: © ReCaption, všechna práva vyhrazena.',
+      lc_1: 'ReCaption TV – MIT licence, © 2026 ReCaption.',
+      lc_2: 'Zdrojový kód: github.com/ReCaptionAS/recaption-tv',
+      lc_3: 'Písma Noto: SIL Open Font License (fonty/OFL.txt). Další licence: soubor NOTICE ve zdrojovém kódu.',
       np_sony: 'Aplikace není produktem společnosti Sony Interactive Entertainment. „PlayStation“ a „PS5“ jsou jejich ochranné známky.',
       pn_nadpis: 'Vzhled titulků',
       kafe: 'Podpořit ReCaption',
@@ -154,23 +153,21 @@
       ss_zesite: 'Phone announced from',
       tl_zkouska: 'TV check',
       zk_nadpis: 'TV check',
-      zk_popis: 'Measures what this TV can do (browser, processor, image decoding, text reading). It helps development: results from different TVs show where ReCaption could one day run without a phone. Nothing personal is measured or sent.',
+      zk_popis: 'Measures what this TV can do (browser, processor, image decoding). It helps development: results from different TVs show where ReCaption could one day run without a phone. Nothing personal is measured or sent.',
       zk_zmerit: 'Measure',
       zk_poslat: 'Send',
-      zk_uvod: 'OK on Measure starts the check (under a minute; downloads about 7 MB).',
+      zk_uvod: 'OK on Measure starts the check (a few seconds).',
       zk_meri: 'Measuring…',
       zk_snimek: 'Decoding a sample image…',
-      zk_cteni: 'Reading a sample subtitle…',
-      zk_stahuji: 'Downloading %s MB…',
       zk_hotovo: 'Done. Send the result to the developers?',
       zk_posilam: 'Sending…',
       zk_poslano: 'Sent. Code: %s',
       zk_poslano_tel: 'Sent via the phone. Code: %s',
       zk_neposlano: 'Sending failed',
-      zk_ano: 'yes', zk_ne: 'no', zk_jader: 'cores', zk_vlakna: 'threads', zk_nacteni: 'loading', zk_shoda: 'match',
+      zk_ano: 'yes', zk_ne: 'no', zk_jader: 'cores', zk_vlakna: 'threads',
       zk_r_tv: 'TV', zk_r_prohlizec: 'Browser', zk_r_js: 'Computation (score)', zk_r_sluzba: 'TV service',
-      zk_r_snimek: 'Decoding a 720p image', zk_r_cteni: 'Reading text', zk_r_precteno: 'Read',
-      zk_r_stazeni: 'Downloaded', zk_r_celkem: 'Total',
+      zk_r_snimek: 'Decoding a 720p image',
+      zk_r_celkem: 'Total',
       kd_otazka: 'Exit ReCaption?',
       kd_ano: 'Exit',
       kd_ne: 'Stay',
@@ -191,8 +188,9 @@
       np_4: 'Here on the TV, choose the HDMI input of your PlayStation. The choice is remembered – next time the game shows right after start. The TV finds ReCaption in the network by itself.',
       np_5: 'While playing: OK opens the menu (background, text, colour, padding, position, original, names, HDMI input). It works without the phone too. Back returns to the start screen.',
       lc_nadpis: 'Licence',
-      lc_1: 'The ReCaption TV app is open source under the MIT licence – source: github.com/ReCaptionAS/recaption-tv',
-      lc_2: 'Licences of the fonts and libraries used are in the NOTICE file there. Other ReCaption apps: © ReCaption, all rights reserved.',
+      lc_1: 'ReCaption TV – MIT License, © 2026 ReCaption.',
+      lc_2: 'Source code: github.com/ReCaptionAS/recaption-tv',
+      lc_3: 'Noto fonts: SIL Open Font License (fonty/OFL.txt). Other licenses: the NOTICE file in the source code.',
       np_sony: 'This app is not a product of Sony Interactive Entertainment. “PlayStation” and “PS5” are their trademarks.',
       pn_nadpis: 'Subtitle look',
       kafe: 'Support ReCaption',
@@ -1140,7 +1138,7 @@
       m = [cislo(m[0], 0, 1, -1), cislo(m[1], 0, 1, -1), cislo(m[2], 0, 1, -1), cislo(m[3], 0, 1, -1)];
       if (m[0] < 0 || m[1] < 0 || m[2] <= m[0]) { continue; }
       d = document.createElement('div');
-      d.className = z.vedle === true ? 'tp-odstavec tp-vedle' : 'tp-odstavec';
+      d.className = z.vedle === true ? 'rc-odstavec rc-vedle' : 'rc-odstavec';
       d.textContent = String(p[i].text || '').substring(0, 400);
       smer(d, p[i].text);
       w = Math.max(60, Math.round((m[2] - m[0] + 0.012) * W));
@@ -2651,20 +2649,17 @@
   // Screen from Help (TV test button): what the TV can do – for the „TV bez telefonu“ ("TV without a phone") analysis.
   // Nothing starts by itself: Measure measures, Send sends. Measured: model and system, browser, cores, memory, WebAssembly
   // (SIMD, threads), WebCodecs and MSE for H.264/H.265 (query only), a short JS computation, on LG the background service (Node, UDP –
-  // only open and close), decoding the bundled 720p sample frame (zkouska/, WebCodecs, otherwise a WebAssembly decoder)
-  // and reading the bundled sample subtitle strip (Tesseract.js). The decoder and reader are not in the package – they are downloaded only after
-  // Measure from ZK_WEB (without them only the rest is measured). Send: a connected phone sends the result to a report and returns a code
+  // only open and close) and decoding the bundled 720p sample frame (zkouska/, WebCodecs only). Since 1.7.0 the app downloads
+  // and runs no code from the internet (nothing for the decoder or text reading). Send: a connected phone sends the result to a report and returns a code
   // (message „schopnosti“ with poslat: true → „schopnostiKod“); without a phone, with an older phone or when the phone
   // does not answer within ZK_CEKANI ms, the TV sends the report to the report inbox itself (LG via the service first – Node has no CORS). The TVSCHOP|… line
   // has the same keys as core/TvSchop.kt on the phone. Nothing personal: no network addresses or names.
-  var ZK_WEB = 'https://recaption.pages.dev/d/tv-zkouska/';
   var ZK_SCHRANKA = 'https://recaption-hlaseni.recaption.workers.dev';
-  var ZK_TEXT = 'ALEX: Keep driving, I will tell you where to turn.';
   var ZK_CEKANI = 15000;
   var ZK_KLICE = ['zdroj', 'platforma', 'tv', 'system', 'aplikace', 'chromium', 'jader', 'pamet', 'wasm', 'simd', 'vlakna',
     'vd264', 'vd265', 'mse264', 'mse265', 'js', 'sluzba', 'node', 'arch', 'jaderSluzba', 'pametSluzba', 'wasmSluzba', 'udp',
-    'dek', 'dekMs', 'ocr', 'ocrNacteniMs', 'ocrMs', 'ocrShoda', 'stazeniKB', 'stazeniMs', 'ms', 'konec'];
-  var zk = { cislo: 0, bezi: false, u: null, vybrane: 0, stav: '', poslano: '', posila: false, ocrText: '', cekaKod: null };
+    'dek', 'dekMs', 'ms', 'konec'];
+  var zk = { cislo: 0, bezi: false, u: null, vybrane: 0, stav: '', poslano: '', posila: false, cekaKod: null };
 
   function zkChyba(e) { return String(e && (e.message || e.name) || e).substring(0, 120); }
 
@@ -2758,103 +2753,10 @@
     setTimeout(function () { skonci('vypršel čas'); }, 15000);
   }
 
-  // Annex B → NAL units (with start code)
-  function zkNaly(b) {
-    var zac = [], i, v = [];
-    for (i = 0; i + 3 < b.length; i++) {
-      if (b[i] === 0 && b[i + 1] === 0 && (b[i + 2] === 1 || (b[i + 2] === 0 && b[i + 3] === 1))) { zac.push(i); i += 2; }
-    }
-    for (i = 0; i < zac.length; i++) { v.push(b.subarray(zac[i], i + 1 < zac.length ? zac[i + 1] : b.length)); }
-    return v;
-  }
-
-  // TinyH264 (h264decoder 1.0.0, ISC; H.264 Baseline only) – wrapper from the experimental app (ES5, module precompiled)
-  function zkTinyH264(modul, hotovo) {
-    var PAGE = 65536, mem, M;
-    function pohledy() { M.HEAP8 = new Int8Array(mem.buffer); M.HEAPU8 = new Uint8Array(mem.buffer); M.HEAP32 = new Int32Array(mem.buffer); }
-    function resize(chci) {
-      var stara = M.HEAPU8.length, nova = Math.max(16777216, chci, Math.min(stara * 1.2, chci + 100663296));
-      nova = Math.ceil(nova / PAGE) * PAGE;
-      try { mem.grow((nova - mem.buffer.byteLength + 65535) >>> 16); pohledy(); return true; } catch (e) { return false; }
-    }
-    try {
-      mem = new WebAssembly.Memory({ initial: 16777216 / PAGE, maximum: 2147483648 / PAGE });
-      M = {};
-      pohledy();
-      M.HEAP32[8752 >> 2] = 5251792;
-    } catch (e) { hotovo(zkChyba(e)); return; }
-    WebAssembly.instantiate(modul, { h264: { memory: mem, memcpy: function (d, z, n) { M.HEAPU8.copyWithin(d, z, z + n); }, resize: resize } })
-      .then(function (inst) {
-        var a = inst.exports;
-        var st = a.h264alloc(), pw = a.malloc(4), ph = a.malloc(4), pp = a.malloc(4), buf = a.malloc(1024 * 1024);
-        a.init(st, 0);
-        hotovo(null, function (nal) {
-          M.HEAPU8.set(nal, buf);
-          return a.decode(st, buf, nal.byteLength, pp, pw, ph);
-        });
-      }, function (e) { hotovo(zkChyba(e)); });
-  }
-
-  function zkTiny(modul, data, hotovo) {
-    var naly = zkNaly(new Uint8Array(data)), casy = [];
-    function kolo() {
-      zkTinyH264(modul, function (ch, dekoduj) {
-        var t, r = 0, i;
-        if (ch) { hotovo(ch, casy); return; }
-        t = Date.now();
-        for (i = 0; i < naly.length; i++) { r = dekoduj(naly[i]); if (r === 1) { break; } }
-        casy.push(Date.now() - t);
-        if (r !== 1) { hotovo('bez obrázku', casy); return; }
-        if (casy.length < 3) { setTimeout(kolo, 0); } else { hotovo(null, casy); }
-      });
-    }
-    kolo();
-  }
-
   function zkBase64(b) {
     var s = '', i, kus = 0x8000;
     for (i = 0; i < b.length; i += kus) { s += String.fromCharCode.apply(null, b.subarray(i, i + kus)); }
     return window.btoa(s);
-  }
-
-  function zkPodobnost(a, b) {
-    var d = [], i, j;
-    a = String(a || '').toLowerCase().replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
-    b = String(b || '').toLowerCase().replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
-    if (!a.length || !b.length) { return 0; }
-    for (i = 0; i <= a.length; i++) { d[i] = [i]; }
-    for (j = 1; j <= b.length; j++) { d[0][j] = j; }
-    for (i = 1; i <= a.length; i++) {
-      for (j = 1; j <= b.length; j++) {
-        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
-      }
-    }
-    return Math.round((1 - d[a.length][b.length] / Math.max(a.length, b.length)) * 100);
-  }
-
-  // the Tesseract.js 7 core is written in newer JavaScript (??=, ?.) – Chromium 85+
-  function zkNovyJs() {
-    try { new Function('var a = {}; a.b ??= 1; return a?.b;'); return true; } catch (e) { return false; }
-  }
-
-  // Download files from ZK_WEB with progress; hotovo(error, {name: data})
-  function zkStahni(soubory, plati, hotovo) {
-    var vysl = {}, i = 0, celkem = 0, t0 = Date.now();
-    function dalsi() {
-      var f = soubory[i++];
-      if (!f) { zk.u.stazeniKB = Math.round(celkem / 1024); zk.u.stazeniMs = Date.now() - t0; hotovo(null, vysl); return; }
-      zkNacti(ZK_WEB + f[0], f[1], function (ch, d, n) {
-        if (!plati()) { return; }
-        if (ch) { hotovo(f[0] + ': ' + ch); return; }
-        celkem += n;
-        vysl[f[0]] = d;
-        dalsi();
-      }, function (n) {
-        if (!plati()) { return; }
-        zkStav(T.zk_stahuji.replace('%s', String(Math.round((celkem + n) / 1024 / 102.4) / 10)));
-      });
-    }
-    dalsi();
   }
 
   function zkStav(text) {
@@ -2868,7 +2770,6 @@
     zk.bezi = true;
     zk.u = u;
     zk.poslano = '';
-    zk.ocrText = '';
     zapis('TVSCHOP|změřit');
     u.zdroj = P.platforma;
     u.platforma = P.platforma;
@@ -2920,100 +2821,21 @@
           if (plati()) { dalsi(); }
         });
       },
-      // decoding the sample frame: WebCodecs (H.264 High), otherwise TinyH264 in WebAssembly (H.264 Baseline, downloaded)
+      // decoding the bundled sample frame: WebCodecs (H.264 High) only, nothing is downloaded
       function (dalsi) {
-        zkStav(T.zk_snimek);
         u.dek = 'nejde';
-        function wasm() {
-          if (u.wasm !== 'ano' || typeof Promise === 'undefined') { dalsi(); return; }
-          zkStahni([['h264.wasm', 'arraybuffer']], plati, function (ch, f) {
-            if (ch) { u.dek = 'nejde – stažení'; zapis('TVSCHOP|stažení dekodéru: ' + ch); dalsi(); return; }
-            zkNacti('zkouska/snimek-720-baseline.h264', 'arraybuffer', function (ch2, data) {
-              if (!plati()) { return; }
-              if (ch2) { u.dek = 'nejde – vzorek'; dalsi(); return; }
-              WebAssembly.compile(f['h264.wasm']).then(function (modul) {
-                zkTiny(modul, data, function (ch3, casy) {
-                  if (!plati()) { return; }
-                  if (ch3) { u.dek = 'wasm – chyba'; zapis('TVSCHOP|TinyH264: ' + ch3); }
-                  else { u.dek = 'wasm'; u.dekMs = Math.min(casy[1], casy[2]); }
-                  dalsi();
-                });
-              }, function (e) { if (plati()) { u.dek = 'wasm – chyba'; zapis('TVSCHOP|WebAssembly.compile: ' + zkChyba(e)); dalsi(); } });
-            });
-          });
-        }
-        if (u.vd264 !== 'ano') { wasm(); return; }
+        if (u.vd264 !== 'ano') { dalsi(); return; }
+        zkStav(T.zk_snimek);
         zkNacti('zkouska/snimek-720.h264', 'arraybuffer', function (ch, data) {
           if (!plati()) { return; }
-          if (ch) { wasm(); return; }
+          if (ch) { u.dek = 'nejde – vzorek'; dalsi(); return; }
           zkWebCodecs(data, function (ch2, casy) {
             if (!plati()) { return; }
-            if (ch2) { zapis('TVSCHOP|WebCodecs: ' + ch2); wasm(); return; }
+            if (ch2) { u.dek = 'webcodecs – chyba'; zapis('TVSCHOP|WebCodecs: ' + ch2); dalsi(); return; }
             u.dek = 'webcodecs';
             u.dekMs = Math.min(casy[1], casy[2]);
             dalsi();
           });
-        });
-      },
-      // reading the sample subtitle bar: Tesseract.js (downloaded: script, worker, WASM core, English)
-      function (dalsi) {
-        var jadro;
-        u.ocr = 'nejde';
-        if (u.wasm !== 'ano' || typeof Worker === 'undefined' || typeof Promise === 'undefined' || typeof Blob === 'undefined') { dalsi(); return; }
-        if (!zkNovyJs()) { u.ocr = 'nejde – starý prohlížeč'; dalsi(); return; }
-        zkStav(T.zk_cteni);
-        jadro = u.simd === 'ano' ? 'tesseract-core-simd-lstm.wasm.js' : 'tesseract-core-lstm.wasm.js';
-        zkStahni([['tesseract.min.js', 'text'], ['worker.min.js', 'text'], [jadro, 'text'], ['eng.traineddata.gz', 'arraybuffer']], plati, function (ch, f) {
-          var t0 = Date.now(), skript, vlakno;
-          if (ch) { u.ocr = 'nejde – stažení'; zapis('TVSCHOP|stažení čtečky: ' + ch); dalsi(); return; }
-          zkStav(T.zk_cteni);
-          try {
-            // Tesseract.js script from the downloaded text
-            skript = document.createElement('script');
-            skript.src = URL.createObjectURL(new Blob([f['tesseract.min.js']], { type: 'application/javascript' }));
-            // worker: language data + core + Tesseract.js worker in one blob (downloads nothing else; data fetch is faked)
-            vlakno = URL.createObjectURL(new Blob(['var ZK_JAZYK = "' + zkBase64(new Uint8Array(f['eng.traineddata.gz'])) + '";\n' +
-              '(function () { var puvodni = self.fetch; self.fetch = function (u) {\n' +
-              '  if (String(u).indexOf("pribaleno/eng.traineddata") >= 0) { var s = atob(ZK_JAZYK), b = new Uint8Array(s.length), i;\n' +
-              '    for (i = 0; i < s.length; i++) { b[i] = s.charCodeAt(i); } return Promise.resolve(new Response(b)); }\n' +
-              '  return puvodni.apply(self, arguments); }; })();\n', f[jadro], '\n;\n', f['worker.min.js']], { type: 'application/javascript' }));
-          } catch (e) { u.ocr = 'chyba'; zapis('TVSCHOP|Tesseract: ' + zkChyba(e)); dalsi(); return; }
-          skript.onerror = function () { if (plati()) { u.ocr = 'chyba'; dalsi(); } };
-          skript.onload = function () {
-            var tess = null, hlidac;
-            if (!plati()) { return; }
-            hlidac = setTimeout(function () { if (plati()) { u.ocr = 'vypršel čas'; dalsi(); } }, 180000);
-            window.Tesseract.createWorker('eng', 1, { workerPath: vlakno, workerBlobURL: false, corePath: 'zkouska/', langPath: 'pribaleno', cacheMethod: 'none', gzip: true })
-              .then(function (w) { tess = w; return w.setParameters({ tessedit_pageseg_mode: '6' }); })
-              .then(function () {
-                u.ocrNacteniMs = Date.now() - t0;
-                var img = new Image();
-                img.onerror = function () { clearTimeout(hlidac); u.ocr = 'nejde – vzorek'; dalsi(); };
-                img.onload = function () {
-                  var c = document.createElement('canvas'), casy = [];
-                  c.width = img.naturalWidth; c.height = img.naturalHeight;
-                  c.getContext('2d').drawImage(img, 0, 0);
-                  function kolo() {
-                    var t = Date.now();
-                    tess.recognize(c).then(function (r) {
-                      if (!plati()) { return; }
-                      casy.push(Date.now() - t);
-                      zk.ocrText = String(r && r.data && r.data.text || '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
-                      if (casy.length < 2) { kolo(); return; }
-                      clearTimeout(hlidac);
-                      u.ocr = 'tesseract';
-                      u.ocrMs = casy[1];
-                      u.ocrShoda = zkPodobnost(zk.ocrText, ZK_TEXT);
-                      try { tess.terminate(); } catch (e) { /* nothing */ }
-                      dalsi();
-                    }, function (e) { clearTimeout(hlidac); u.ocr = 'chyba'; zapis('TVSCHOP|čtení: ' + zkChyba(e)); dalsi(); });
-                  }
-                  kolo();
-                };
-                img.src = 'zkouska/pas.png';
-              })['catch'](function (e) { clearTimeout(hlidac); if (plati()) { u.ocr = 'chyba'; zapis('TVSCHOP|Tesseract: ' + zkChyba(e)); dalsi(); } });
-          };
-          document.body.appendChild(skript);
         });
       }
     ], function () {
@@ -3041,11 +2863,6 @@
       r.push([T.zk_r_sluzba, u.sluzba === 'ano' ? 'Node ' + u.node + ' · ' + u.arch + ' · UDP ' + ano(u.udp) : ano(u.sluzba)]);
     }
     if (u.dek !== undefined) { r.push([T.zk_r_snimek, u.dek + (u.dekMs !== undefined ? ' · ' + u.dekMs + ' ms' : '')]); }
-    if (u.ocr !== undefined) {
-      r.push([T.zk_r_cteni, u.ocr + (u.ocrMs !== undefined ? ' · ' + u.ocrMs + ' ms (' + T.zk_nacteni + ' ' + u.ocrNacteniMs + ' ms) · ' + T.zk_shoda + ' ' + u.ocrShoda + ' %' : '')]);
-      if (zk.ocrText) { r.push([T.zk_r_precteno, '„' + zk.ocrText.substring(0, 90) + '“']); }
-    }
-    if (u.stazeniKB !== undefined) { r.push([T.zk_r_stazeni, String(Math.round(u.stazeniKB / 102.4) / 10).replace('.', jazyk === 'cs' ? ',' : '.') + ' MB · ' + u.stazeniMs + ' ms']); }
     if (u.ms !== undefined) { r.push([T.zk_r_celkem, u.ms + ' ms']); }
     return r;
   }

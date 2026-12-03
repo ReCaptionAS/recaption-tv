@@ -5,9 +5,9 @@
 # Needs: bash, zip; for LG: ares-package (npm install -g @webos-tools/cli).
 set -euo pipefail
 cd "$(dirname "$0")"
-T=tizen/app
-L=webos/obchod/app
-S=webos/obchod/sluzba
+T=samsung
+L=lg/app
+S=lg/service
 
 # Shared files must be identical in both apps.
 for f in app.js style.css index.html; do
@@ -20,14 +20,14 @@ v_app=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$L/appinfo.json")
 v_lg=$(sed -n "s/^ *verze: '\([^']*\)'.*/\1/p" "$L/platforma.js")
 v_sl=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$S/package.json")
 for v in "$v_tz" "$v_app" "$v_lg" "$v_sl"; do
-  [ "$v" = "$v_cfg" ] || { echo "Error: version mismatch: config.xml $v_cfg, tizen platforma.js $v_tz, appinfo.json $v_app, webos platforma.js $v_lg, service $v_sl" >&2; exit 1; }
+  [ "$v" = "$v_cfg" ] || { echo "Error: version mismatch: config.xml $v_cfg, samsung platforma.js $v_tz, appinfo.json $v_app, lg platforma.js $v_lg, service $v_sl" >&2; exit 1; }
 done
 echo "Version: $v_cfg"
 
 mkdir -p dist
 rm -f dist/ReCaption-Samsung.wgt
-# .wgt = zip of tizen/app without hidden files; the signature is added on the user's side (Apps2Samsung / Tizen Studio).
-( cd "$T" && find . -type f ! -name '.*' | sed 's|^\./||' | LC_ALL=C sort | zip -q -X -9 ../../dist/ReCaption-Samsung.wgt -@ )
+# .wgt = zip of samsung/ without hidden files; the signature is added on the user's side (Apps2Samsung / Tizen Studio).
+( cd "$T" && find . -type f ! -name '.*' | sed 's|^\./||' | LC_ALL=C sort | zip -q -X -9 ../dist/ReCaption-Samsung.wgt -@ )
 echo "Samsung: dist/ReCaption-Samsung.wgt ($(wc -c < dist/ReCaption-Samsung.wgt) B)"
 
 if command -v ares-package >/dev/null 2>&1; then
