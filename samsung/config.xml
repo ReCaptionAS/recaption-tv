@@ -5,7 +5,7 @@
      the Samsung tool on the user's side (or Apps2Samsung) – see README.md.
      The widget id (address) is https://recaption.pages.dev/tizen since 1.6.19 (previously the old repository's address);
      the package and application id do not change – by them the TV and Apps2Samsung recognize the installed ReCaption (SamsungWgt.WIDGET_ID). -->
-<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="https://recaption.pages.dev/tizen" version="1.7.0" viewmodes="maximized">
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="https://recaption.pages.dev/tizen" version="1.7.2" viewmodes="maximized">
     <tizen:application id="ReCaption1.ReCaption" package="ReCaption1" required_version="2.3"/>
     <content src="index.html"/>
     <feature name="http://tizen.org/feature/screen.size.all"/>

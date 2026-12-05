@@ -80,6 +80,12 @@ h1 { margin: 10px 0 20px 0; font-size: 68px; font-weight: bold; color: #FFFFFF; 
 }
 
 /* Status on the home screen (since 1.5.17): the same dotted points as the in-game status, between the inputs and the buttons. */
+/* QR to recaption.pages.dev at the bottom left of Home (since 1.7.0), inside the safe area: 70 px above the bottom. */
+#webqr { position: absolute; left: 140px; bottom: 70px; display: flex; align-items: center; }
+#webqr img { flex: none; width: 170px; height: 170px; background: #FFFFFF; padding: 6px; box-sizing: border-box; border-radius: 4px; }
+#webqr .webqr-text { margin-left: 30px; width: 900px; line-height: 1.3; }
+#webqr .webqr-1 { font-size: 30px; font-weight: bold; color: #F2C14E; }
+#webqr .webqr-2 { margin-top: 6px; font-size: 26px; color: #A8B0B8; }
 #domu-stav { min-height: 50px; margin: -10px 0 30px 0; font-size: 28px; color: #E9E6DF; }
 #domu-stav .st-radek, #hlaseni .st-radek { display: flex; align-items: center; padding: 6px 0; }
 #domu-stav .tecka, #hlaseni .tecka { flex: none; width: 18px; height: 18px; margin-right: 18px; border-radius: 9px; background: #8C887F; }
@@ -195,7 +201,7 @@ h1 { margin: 10px 0 20px 0; font-size: 68px; font-weight: bold; color: #FFFFFF; 
 
 /* Description of a game Settings option (since 1.5.13, on the right) – its own element over the English description, text left-aligned.
    Position, width, font and background come from Android (popisUkaz in app.js). */
-#menupopis, #menunadpis {
+#menupopis, #menupopis2, #menunadpis {
   display: none;
   position: absolute;
   left: 0;
@@ -212,6 +218,11 @@ h1 { margin: 10px 0 20px 0; font-size: 68px; font-weight: bold; color: #FFFFFF; 
   border-radius: 12px;
   text-shadow: 0 0 3px #000000, 0 2px 4px #000000;
 }
+
+/* Mission card on the map (since 1.6.93): category above the title, value rows with the value on the right. */
+#menupopis .popis-kat, #menupopis2 .popis-kat { font-size: 0.7em; font-weight: bold; opacity: 0.85; white-space: normal; }
+#menupopis .popis-radek, #menupopis2 .popis-radek { white-space: normal; overflow: hidden; margin-top: 0.15em; padding-top: 0.15em; border-top: 1px solid rgba(255, 255, 255, 0.2); }
+#menupopis .popis-hodnota, #menupopis2 .popis-hodnota { float: right; padding-left: 0.6em; color: #FFFFFF; }
 
 /* Option title above the English title (since 1.5.25) – bold, width follows the text. */
 #menunadpis { font-weight: bold; white-space: normal; padding: 0.12em 0.4em; letter-spacing: -0.01em; font-stretch: condensed; }
@@ -518,13 +529,28 @@ h1 { margin: 10px 0 20px 0; font-size: 68px; font-weight: bold; color: #FFFFFF; 
 #telefon .tel-i-sit { background: #FF8A00; }
 #telefon .tel-i-clanek { background: #E04040; }
 #telefon .tel-ikona + .tel-jmeno { display: inline; }
-/* reminders and the home card are dark translucent cards with a light outline in the game */
-#telefon.sek-pripominky .tel-k, #telefon.sek-domov .tel-k {
-  background: rgba(36, 38, 44, 0.6); border: 1px solid rgba(255, 255, 255, 0.22);
+/* reminders are dark translucent cards with a light outline in the game; since TV 1.6.92 (ReCaption 1.7.1, owner's request)
+   every recognised part except the conversation looks the same (PhoneSections.card) */
+#telefon.sek-domov .tel-k,
+#telefon.sek-pripominky .tel-k,
+#telefon.sek-seznam .tel-k,
+#telefon.sek-sit .tel-k,
+#telefon.sek-profil .tel-k,
+#telefon.sek-clanek .tel-k,
+#telefon.sek-kontakty .tel-k,
+#telefon.sek-nastaveni .tel-k,
+#telefon.sek-domov .tel-s:not(.tel-d-stitek):not(.tel-d-mezititulek):not(.tel-d-nadpis):not(.tel-d-podpis):not(.tel-d-pocty),
+#telefon.sek-pripominky .tel-s:not(.tel-d-stitek):not(.tel-d-mezititulek):not(.tel-d-nadpis):not(.tel-d-podpis):not(.tel-d-pocty),
+#telefon.sek-seznam .tel-s:not(.tel-d-stitek):not(.tel-d-mezititulek):not(.tel-d-nadpis):not(.tel-d-podpis):not(.tel-d-pocty),
+#telefon.sek-sit .tel-s:not(.tel-d-stitek):not(.tel-d-mezititulek):not(.tel-d-nadpis):not(.tel-d-podpis):not(.tel-d-pocty),
+#telefon.sek-profil .tel-s:not(.tel-d-stitek):not(.tel-d-mezititulek):not(.tel-d-nadpis):not(.tel-d-podpis):not(.tel-d-pocty),
+#telefon.sek-clanek .tel-s:not(.tel-d-stitek):not(.tel-d-mezititulek):not(.tel-d-nadpis):not(.tel-d-podpis):not(.tel-d-pocty),
+#telefon.sek-kontakty .tel-s:not(.tel-d-stitek):not(.tel-d-mezititulek):not(.tel-d-nadpis):not(.tel-d-podpis):not(.tel-d-pocty),
+#telefon.sek-nastaveni .tel-s:not(.tel-d-stitek):not(.tel-d-mezititulek):not(.tel-d-nadpis):not(.tel-d-podpis):not(.tel-d-pocty) {
+  background: rgba(36, 38, 44, 0.6); border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 10px; padding: 0.3em 0.6em;
 }
-/* social network post: @account on the left as in the game, text on the card */
+/* social network post: @account on the left as in the game */
 #telefon.sek-sit .tel-nadpis { text-align: left; border-bottom: 0; }
-#telefon.sek-sit .tel-s:not(.tel-d-stitek) { background: rgba(255, 255, 255, 0.18); border-radius: 8px; padding: 0.3em 0.5em; }
 
 /* TV test in Help (since 1.6.18) left of License */
 #np-zkouska {
@@ -596,6 +622,8 @@ h1 { margin: 10px 0 20px 0; font-size: 68px; font-weight: bold; color: #FFFFFF; 
   position: absolute; left: 0; bottom: 190px; width: 1920px; text-align: center;
   font-size: 34px; color: #FFFFFF; text-shadow: 0 0 6px #000000, 0 2px 4px #000000; white-space: pre-line;
 }
+/* Demo (since 1.7.0): the bar floats inside the TV safe area (overscan) – 64 px (6 %) above the bottom, 96 px from the sides. */
+body.s-ukazka #pruh { left: 96px; bottom: 64px; width: 1728px; border-radius: 18px; }
 
 /* Help */
 .kroky { width: 1560px; margin-top: 30px; }

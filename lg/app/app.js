@@ -33,6 +33,8 @@
       tl_zpet: 'Zpět',
       tl_konec: 'Ukončit',
       tl_adresa: 'Adresa telefonu',
+      webqr_1: 'Bezplatná aplikace ReCaption do telefonu nebo počítače',
+      webqr_2: 'Naskenovat nebo otevřít recaption.pages.dev',
       tl_stav: 'Stav spojení',
       pn_stav: 'Stav spojení',
       ra_nadpis: 'Adresa telefonu',
@@ -85,7 +87,7 @@
       uk_stitek: 'Ukázka',
       uk_popis: 'Hra ukazuje titulky anglicky. ReCaption je přečte, přeloží a překlad ukáže v černém pruhu dole.',
       np_nadpis: 'Jak to funguje',
-      np_1: 'Do telefonu nebo boxu s Androidem nainstalovat ReCaption: recaption.pages.dev',
+      np_1: 'Do telefonu nebo boxu s Androidem, nebo do počítače (Windows, Mac) nainstalovat ReCaption: recaption.pages.dev',
       np_2: 'Podle průvodce v ní spárovat PlayStation 5. Zařízení musí být ve stejné domácí síti jako televize.',
       np_3: 'V ReCaptionu na Androidu zvolit Nastavení → Typ TV podle této televize a spustit překlad.',
       np_4: 'Tady v televizi vybrat vstup HDMI s PlayStationem. Volba se zapamatuje – příště se hra ukáže hned po spuštění. Televize si ReCaption v síti najde sama.',
@@ -129,6 +131,8 @@
       tl_zpet: 'Back',
       tl_konec: 'Exit',
       tl_adresa: 'Phone address',
+      webqr_1: 'Free ReCaption app for phone or PC',
+      webqr_2: 'Scan or open recaption.pages.dev',
       tl_stav: 'Connection status',
       pn_stav: 'Connection status',
       ra_nadpis: 'Phone address',
@@ -182,7 +186,7 @@
       uk_popis: 'The game shows subtitles in English. ReCaption reads them, translates them and shows ' +
         'the translation in the black bar below (here: Czech).',
       np_nadpis: 'How it works',
-      np_1: 'Install ReCaption on an Android phone or box: recaption.pages.dev',
+      np_1: 'Install ReCaption on an Android phone or box, or on a Windows PC or Mac: recaption.pages.dev',
       np_2: 'Follow its guide to pair your PlayStation 5. The device must be in the same home network as the TV.',
       np_3: 'In ReCaption on Android, choose Settings → TV type matching this TV and start translating.',
       np_4: 'Here on the TV, choose the HDMI input of your PlayStation. The choice is remembered – next time the game shows right after start. The TV finds ReCaption in the network by itself.',
@@ -489,6 +493,8 @@
   function domuStavKresli() {
     var r, podpis;
     if (strana !== 'domu') { domuPodpis = ''; return; }
+    // QR with the web address only until a phone connects (since 1.7.0)
+    el('webqr').style.display = spojeni ? 'none' : '';
     r = stavRadky(true);
     podpis = radkyPodpis(r);
     if (podpis === domuPodpis) { return; }
@@ -573,7 +579,7 @@
   }
 
   // ---- Text direction (Hebrew, since the language preparation of 23 Nov 2026) -------
-  // A line with right-to-left script gets dir="rtl" – the whole line right to left, including the name „LUCIA:“
+  // A line with right-to-left script gets dir="rtl" – the whole line right to left, including the name „MIA:“
   // at the start and the dot on the correct side (same rule as core/Bidi.kt and TEXT_DIRECTION_ANY_RTL on Android;
   // dir="auto" would pick left-to-right from the first Latin letter of „NINA“). Other languages: the attribute is not set,
   // they look exactly as before. Elements with a fixed text-align (left / right / center) keep their alignment.
@@ -1362,8 +1368,11 @@
   // Empty text and title = hide.
   var POPIS_MAX = 600;
 
-  function popisSkryj() {
-    var u = el('menupopis'), n = el('menunadpis'), l = el('menuseznam');
+  // okno: 1 = first card / description only, 2 = second map card only (since 1.7.2), without it both.
+  function popisSkryj(okno) {
+    var u = el('menupopis'), n = el('menunadpis'), l = el('menuseznam'), u2 = el('menupopis2');
+    if (okno !== 1 && u2) { u2.style.display = 'none'; u2.textContent = ''; }
+    if (okno === 2) { return; }
     if (l) { l.style.display = 'none'; l.textContent = ''; }
     if (n) { n.style.display = 'none'; n.textContent = ''; }
     if (!u) { return; }
@@ -1423,23 +1432,52 @@
     e.style.display = 'block';
   }
 
+  // Mission card on the map (since 1.7.1): value rows below the text – label on the left, value on the right in its colour
+  // ("radky":[{"text":…,"hodnota":…,"barva":"#RRGGBB"}]).
+  function radkyUkaz(u, r) {
+    var i, d, a, b;
+    if (!r || Object.prototype.toString.call(r) !== '[object Array]') { return; }
+    for (i = 0; i < r.length && i < 6; i++) {
+      if (!r[i] || !/\S/.test(String(r[i].text || '') + String(r[i].hodnota || ''))) { continue; }
+      d = document.createElement('div');
+      d.className = 'popis-radek';
+      a = document.createElement('span');
+      a.textContent = String(r[i].text || '').substring(0, 40);
+      b = document.createElement('span');
+      b.className = 'popis-hodnota';
+      b.textContent = String(r[i].hodnota || '').substring(0, 40);
+      if (barvaJmena(r[i].barva)) { b.style.color = barvaJmena(r[i].barva); }
+      d.appendChild(a);
+      d.appendChild(b);
+      u.appendChild(d);
+    }
+  }
+
+  // "okno":2 (since 1.7.2) = second mission card on the map (task card top left) in its own element #menupopis2.
   function popisUkaz(z) {
-    var u = el('menupopis'), s, W = 1920, H = 1080, m, nadpis, text, n, w, h, barva;
+    var dva = z.okno === 2, k = dva ? 2 : 1, u = el(dva ? 'menupopis2' : 'menupopis'), s, W = 1920, H = 1080, m, nadpis, text, n, w, h, barva;
     if (!u) { return; }
     s = u.style;
     nadpis = String(z.nadpis || '').substring(0, 120);
     text = String(z.text || '').substring(0, POPIS_MAX);
     m = z.misto;
     if ((!/\S/.test(text) && !/\S/.test(nadpis)) || !m || Object.prototype.toString.call(m) !== '[object Array]' || m.length < 4) {
-      popisSkryj();
+      popisSkryj(k);
       return;
     }
     m = [cislo(m[0], 0, 1, -1), cislo(m[1], 0, 1, -1), cislo(m[2], 0, 1, -1), cislo(m[3], 0, 1, -1)];
-    if (m[0] < 0 || m[1] < 0 || m[2] <= m[0]) { popisSkryj(); return; }
-    seznamUkaz(z);
+    if (m[0] < 0 || m[1] < 0 || m[2] <= m[0]) { popisSkryj(k); return; }
+    if (!dva) { seznamUkaz(z); }
     u.textContent = '';
-    if (nadpisUkaz(z, nadpis, barvaJmena(z.barva))) { nadpis = ''; }
+    if (!dva && nadpisUkaz(z, nadpis, barvaJmena(z.barva))) { nadpis = ''; }
     if (!/\S/.test(text) && !/\S/.test(nadpis)) { u.style.display = 'none'; return; }
+    // mission card on the map (since 1.7.1): small category title above the title
+    if (/\S/.test(String(z.kategorie || ''))) {
+      n = document.createElement('div');
+      n.className = 'popis-kat';
+      n.textContent = String(z.kategorie).substring(0, 80);
+      u.appendChild(n);
+    }
     if (/\S/.test(nadpis)) {
       n = document.createElement('b');
       n.textContent = nadpis;
@@ -1447,6 +1485,7 @@
       if (/\S/.test(text)) { u.appendChild(document.createTextNode('\n')); }
     }
     if (/\S/.test(text)) { u.appendChild(document.createTextNode(text)); }
+    radkyUkaz(u, z.radky);
     smer(u, nadpis + text);
     barva = barvaJmena(z.barva);
     s.color = barva || '#FFFFFF';
@@ -1870,7 +1909,8 @@
       el('original').textContent = u[0];
       pruhCasti(u[2], u[1]);
       // English subtitle above the bar, even when the bar is taller (more lines)
-      el('original').style.bottom = Math.max(190, el('pruh').offsetHeight + 40) + 'px';
+      // (the bar itself is 64 px above the bottom, style.css body.s-ukazka #pruh)
+      el('original').style.bottom = Math.max(190, el('pruh').offsetHeight + 64 + 40) + 'px';
       poradi = (poradi + 1) % UKAZKA.length;
     }
     prejdi('ukazka');
@@ -2032,7 +2072,7 @@
       if (z.typ === 'menupopis') {
         // description of the Game settings option (since 1.5.13) – own element, does not affect the bar; done without a reply
         if (strana !== 'hra') { return; }
-        try { popisUkaz(z); } catch (e) { zapis('popis menu se nepodařilo ukázat'); popisSkryj(); }
+        try { popisUkaz(z); } catch (e) { zapis('popis menu se nepodařilo ukázat'); popisSkryj(z.okno === 2 ? 2 : 1); }
         return;
       }
       if (z.typ === 'roh') {
@@ -2099,6 +2139,7 @@
     } catch (e) { zapis('ohlášení se nepodařilo poslat'); }
     // log: what has been collected so far (including from the search), then in batches (setInterval at startup)
     posliZaznam(ws);
+    domuStavKresli();
   }
 
   // After the connection is lost: menu options stay (saved on the TV), subtitles from Android disappear.
@@ -2106,6 +2147,7 @@
     spojeni = null;
     zAndroidu = false;
     stav.android = [];
+    domuStavKresli();
     posledni = null;
     posledniUkol = null;
     ulozVzhled();
