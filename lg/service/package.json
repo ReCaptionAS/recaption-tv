@@ -1,6 +1,6 @@
 {
   "name": "cz.recaption.tv.sluzba",
-  "version": "1.7.2",
+  "version": "1.7.5",
   "description": "ReCaption: the phone's address on the home network for the TV app",
   "main": "service.js",
   "license": "MIT"

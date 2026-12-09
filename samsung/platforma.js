@@ -13,7 +13,7 @@
 (function () {
   'use strict';
 
-  var VERZE = '1.7.2';
+  var VERZE = '1.7.5';
 
   var LIMIT_SYSTEMU = 5000; // ms to wait for a system property
   var LIMIT_HOST_PC = 2000; // ms to wait for the TV's local REST interface
@@ -103,6 +103,7 @@
 
   // Each show/hide starts a new request; answers that belong to an older request are dropped.
   var pozadavek = 0;
+  var navraty = [];       // priNavratu callbacks
 
   window.ReCaptionTv = {
     platforma: 'tizen',
@@ -254,6 +255,9 @@
       return kod === 10009 || kod === 27 || kod === 8;
     },
 
+    // fn() when the hidden app is visible again (the input picture was hidden by skryjVstup and has to be shown again).
+    priNavratu: function (fn) { navraty.push(fn); },
+
     ukonci: function () {
       try {
         tizenApi().application.getCurrentApplication().exit();
@@ -306,6 +310,9 @@
         window.ReCaptionTv.skryjVstup();
       } else {
         nenechatUsnout();
+        for (var i = 0; i < navraty.length; i++) {
+          try { navraty[i](); } catch (e) { /* ignore */ }
+        }
       }
     });
   } catch (e) { /* ignore */ }

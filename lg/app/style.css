@@ -727,3 +727,15 @@ body.s-ukazka #pruh { left: 96px; bottom: 64px; width: 1728px; border-radius: 18
   -webkit-animation: tel-nacita 1.4s ease-in-out infinite; animation: tel-nacita 1.4s ease-in-out infinite; }
 @-webkit-keyframes tel-nacita { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 @keyframes tel-nacita { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+/* TV test – sound over the HDMI picture (since 1.7.3.4): the input picture shows below a darkened, transparent page */
+html.zk-hdmi, body.zk-hdmi { background: transparent; }
+body.zk-hdmi #zkouska { background: rgba(14, 16, 20, 0.55); }
+
+/* number from the PS5 read by a phone (since 1.7.3.4, „cislo“ message) – square in the middle above everything */
+#cislo { display: none; position: absolute; z-index: 30; left: 50%; top: 50%; width: 560px; margin-left: -280px; margin-top: -260px; padding: 26px;
+  box-sizing: border-box; text-align: center; background: rgba(12, 14, 20, 0.94); border: 2px solid #F2C14E; border-radius: 10px; }
+#cislo img { display: block; width: 300px; height: 300px; margin: 0 auto 16px auto; background: #FFFFFF; padding: 8px; box-sizing: border-box; border-radius: 4px; }
+#cislo .cislo-nadpis { font-size: 30px; font-weight: bold; color: #F2C14E; line-height: 1.2; }
+#cislo .cislo-pod { font-size: 22px; color: #FFFFFF; line-height: 1.3; margin-top: 8px; }
+#cislo .cislo-adresa { font-size: 18px; color: #A0A6B4; margin-top: 8px; }

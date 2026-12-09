@@ -57,6 +57,25 @@ function port(text) {
   return p >= 1 && p <= 65535 && text === PREFIX + p ? p : 0;
 }
 
+// Someone still has the subscription open?
+function nekdoPosloucha() {
+  var k;
+  for (k in odberatele) { if (Object.prototype.hasOwnProperty.call(odberatele, k)) { return true; } }
+  return false;
+}
+
+// After a socket error (Wi-Fi outage, port busy) the port is opened again 5 s → 10 s → … → 60 s later while the app listens;
+// before, one error switched the „phone is here“ messages off until the app was restarted.
+var znovuCasovac = null, znovuOdstup = 0;
+function znovuPozdeji() {
+  if (znovuCasovac || !nekdoPosloucha()) { return; }
+  znovuOdstup = Math.min(znovuOdstup ? znovuOdstup * 2 : 5000, 60000);
+  znovuCasovac = setTimeout(function () {
+    znovuCasovac = null;
+    if (nekdoPosloucha()) { spust(); }
+  }, znovuOdstup);
+}
+
 function zastav() {
   if (soket) { try { soket.close(); } catch (e) { /* already closed */ } }
   soket = null;
@@ -72,6 +91,7 @@ function spust() {
     if (soket !== s) { return; }
     oznam({ returnValue: true, chyba: String((chyba && chyba.code) || chyba) });
     zastav();
+    znovuPozdeji();
   });
   s.on('message', function (data, odkud) {
     var p, adresa, ted;
@@ -80,7 +100,8 @@ function spust() {
     if (!p) { return; }
     adresa = 'ws://' + odkud.address + ':' + p;
     // phone's answer (only for its log), the app gets the same address at most once per 3 s
-    try { s.send(bajty('RECAPTION1 TV'), 0, 13, odkud.port, odkud.address); } catch (e) { /* does not matter */ }
+    // with a callback: an asynchronous send error then does not come as the socket's 'error' (it would close the port)
+    try { s.send(bajty('RECAPTION1 TV'), 0, 13, odkud.port, odkud.address, function () { /* does not matter */ }); } catch (e) { /* does not matter */ }
     ted = Date.now();
     if (adresa === posledni && ted - posledniCas < 3000) { return; }
     posledni = adresa;
@@ -89,6 +110,7 @@ function spust() {
   });
   s.bind(PORT, function () {
     if (soket !== s) { return; }
+    znovuOdstup = 0;
     oznam({ returnValue: true, posloucha: true });
   });
 }
@@ -105,7 +127,11 @@ service.register('poslouchej', function (zprava) {
   var k, zbyva = false;
   delete odberatele[zprava.uniqueToken];
   for (k in odberatele) { if (Object.prototype.hasOwnProperty.call(odberatele, k)) { zbyva = true; } }
-  if (!zbyva) { zastav(); }
+  if (!zbyva) {
+    zastav();
+    if (znovuCasovac) { clearTimeout(znovuCasovac); znovuCasovac = null; }
+    znovuOdstup = 0;
+  }
 });
 
 // TV test (since TV app 1.6.18): Node version, CPU, memory, WebAssembly and whether a UDP socket

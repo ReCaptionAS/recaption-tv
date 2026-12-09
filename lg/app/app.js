@@ -74,6 +74,11 @@
       zk_r_tv: 'Televize', zk_r_prohlizec: 'Prohlížeč', zk_r_js: 'Výpočet (skóre)', zk_r_sluzba: 'Služba v TV',
       zk_r_snimek: 'Rozbalení obrázku 720p',
       zk_r_celkem: 'Celkem',
+      zk_zvuk: 'Zvuk přes obraz z HDMI %s (pár sekund)…',
+      zk_otazka: 'Slyšel jsem zvuk i hru zároveň?',
+      zk_tl_ano: 'Ano', zk_tl_ne: 'Ne',
+      zk_r_zvuk: 'Zvuk přes HDMI', zk_r_zvukWa: 'Zvuk (Web Audio)', zk_r_zvukObraz: 'Obraz z HDMI během zvuku',
+      zk_r_slysel: 'Zvuk i hra zároveň', zk_start: 'start',
       kd_otazka: 'Ukončit ReCaption?',
       kd_ano: 'Ukončit',
       kd_ne: 'Zůstat',
@@ -100,6 +105,8 @@
       pn_nadpis: 'Vzhled titulků',
       kafe: 'Podpořit ReCaption',
       kafe_pod: 'Naskenovat v aplikaci banky',
+      cislo_nadpis: 'Načíst číslo telefonem',
+      cislo_pod: 'Naskenujte čtvereček telefonem a namiřte ho na osmimístné číslo z PS5 (nebo číslo opište na stránce).',
       pn_pruhlednost: 'Pozadí pruhu',
       pn_velikost: 'Velikost písma',
       pn_poloha: 'Poloha pruhu',
@@ -113,7 +120,7 @@
       pn_jmena: 'Jména barevně',
       pn_offline: 'Změny se nepodařilo uložit',
       pn_podle_hry: 'Podle hry',
-      pn_polohy: ['Přes titulky', 'Těsně nad titulkem', 'Nad oblastí čtení', 'Nahoře'],
+      pn_polohy: ['Těsně nad originálem', 'Nad oblastí čtení', 'Nahoře', 'Přes originál', 'Přes celou oblast titulků'],
       pn_vlastni: 'Vlastní (z telefonu)',
       pn_ano: 'Zapnuto',
       pn_ne: 'Vypnuto',
@@ -172,6 +179,11 @@
       zk_r_tv: 'TV', zk_r_prohlizec: 'Browser', zk_r_js: 'Computation (score)', zk_r_sluzba: 'TV service',
       zk_r_snimek: 'Decoding a 720p image',
       zk_r_celkem: 'Total',
+      zk_zvuk: 'Sound over the HDMI %s picture (a few seconds)…',
+      zk_otazka: 'Did you hear the sound and the game at the same time?',
+      zk_tl_ano: 'Yes', zk_tl_ne: 'No',
+      zk_r_zvuk: 'Sound over HDMI', zk_r_zvukWa: 'Sound (Web Audio)', zk_r_zvukObraz: 'HDMI picture during sound',
+      zk_r_slysel: 'Sound and game together', zk_start: 'start',
       kd_otazka: 'Exit ReCaption?',
       kd_ano: 'Exit',
       kd_ne: 'Stay',
@@ -199,6 +211,8 @@
       pn_nadpis: 'Subtitle look',
       kafe: 'Support ReCaption',
       kafe_pod: 'Scan in a banking app',
+      cislo_nadpis: 'Read the number with your phone',
+      cislo_pod: 'Scan the code with your phone and point it at the 8-digit number on the PS5 (or type the number on the page).',
       pn_pruhlednost: 'Bar background',
       pn_velikost: 'Text size',
       pn_poloha: 'Bar position',
@@ -212,7 +226,7 @@
       pn_jmena: 'Coloured names',
       pn_offline: 'Changes could not be saved',
       pn_podle_hry: 'Like the game',
-      pn_polohy: ['Over the subtitles', 'Right above the subtitle', 'Above the reading area', 'At the top'],
+      pn_polohy: ['Just above the original', 'Above the reading area', 'At the top', 'Over the original', 'Over the whole subtitle area'],
       pn_vlastni: 'Custom (from the phone)',
       pn_ano: 'On',
       pn_ne: 'Off',
@@ -259,6 +273,12 @@
   var sitCasovace = [];   // repeated search – switching screens does not clear it
   var prijem = null;      // while playing { hdmi: input number, bezVstupu: just a screenshot on a computer }, otherwise null
   var hledani = 0;        // search sequence number; older running attempts are discarded by it
+  // Whole-network rounds that found nothing in a row (since 12/2026): the next round waits longer (5 s → 2 min), the manual and
+  // previous address are still tried every 3 s. Reset by a connection, a new manual address and the return to the app.
+  var sitPrazdnych = 0;
+  var SIT_ODSTUPY = [5000, 15000, 30000, 60000, 120000];
+  // The app is hidden (another app / input on the TV): no new search rounds until it is visible again.
+  var sitCekaNaNavrat = false;
   var zpetCasovac = null;
   var posledniUkol = null;  // last objective from Android – shown again after returning to the game
 
@@ -836,7 +856,7 @@
     var u = el('ukol'), s = u.style;
     var W = 1920, H = 1080;
     var text = String(z.text || '').substring(0, UKOL_MAX);
-    var casti = z.casti, i, c, kus, zbyva, barva, m, cx, cy, maxW, w, h, pozadi, podpis;
+    var casti = z.casti, i, c, kus, zbyva, barva, m, cx, cy, maxW, w, h, pozadi, podpis, kryt = null, pismo, bw, bh, w0, k;
     if (!/\S/.test(text)) {
       if (ukolPodpis) { zapisCasto('ukol', 'úkol skryt'); }
       ukolSkryj();
@@ -865,18 +885,6 @@
       u.textContent = text;
     }
     smer(u, text);
-    pozadi = cislo(z.pozadi, 0, 100, 90);
-    barva = barvaJmena(z.barva);
-    s.color = barva || '#FFFFFF';
-    s.background = 'rgba(0,0,0,' + (pozadi / 100) + ')';
-    s.fontSize = cislo(z.pismo, 16, 120, 40) + 'px';
-    // measure first: width by the text, at most 90 % of the screen
-    maxW = Math.round(W * 0.9);
-    s.left = '0px'; s.top = '0px'; s.width = 'auto'; s.maxWidth = maxW + 'px';
-    s.display = 'block';
-    w = u.getBoundingClientRect ? Math.ceil(u.getBoundingClientRect().width) : u.offsetWidth;
-    w = Math.max(1, Math.min(maxW, w || maxW));
-    h = u.offsetHeight || Math.round(cislo(z.pismo, 16, 120, 40) * 1.6);
     // center of the English objective's rectangle; without a valid misto, bottom center
     m = z.misto;
     cx = 0.5; cy = 0.9;
@@ -885,8 +893,47 @@
       if (m[0] >= 0 && m[1] >= 0 && m[2] > m[0] && m[3] > m[1]) {
         cx = (m[0] + m[2]) / 2;
         cy = (m[1] + m[3]) / 2;
+        // "kryt" (ReCaption 8. 12. 2026, TV 1.7.3): objective over the original – the window covers misto exactly
+        if (z.kryt === true) { kryt = m; }
       }
     }
+    pozadi = cislo(z.pozadi, 0, 100, 90);
+    // over the original the background is always 100 % (ReCaption 8. 12. 2026)
+    if (kryt) { pozadi = 100; }
+    barva = barvaJmena(z.barva);
+    pismo = cislo(z.pismo, 16, 120, 40);
+    s.color = barva || '#FFFFFF';
+    s.background = 'rgba(0,0,0,' + (pozadi / 100) + ')';
+    s.fontSize = pismo + 'px';
+    s.minHeight = ''; s.paddingTop = ''; s.paddingBottom = '';
+    // measure first: width by the text, at most 90 % of the screen (over the original 98 %, without the 90 % limit)
+    maxW = Math.round(W * (kryt ? 0.98 : 0.9));
+    s.left = '0px'; s.top = '0px'; s.width = 'auto'; s.maxWidth = maxW + 'px';
+    s.display = 'block';
+    w = u.getBoundingClientRect ? Math.ceil(u.getBoundingClientRect().width) : u.offsetWidth;
+    w = Math.max(1, Math.min(maxW, w || maxW));
+    if (kryt) {
+      // at least as large as the original; a longer translation first gets a smaller font (down to 80 %), then a wider window
+      bw = Math.min(maxW, Math.max(1, Math.round((kryt[2] - kryt[0]) * W)));
+      bh = Math.max(1, Math.round((kryt[3] - kryt[1]) * H));
+      w0 = w;
+      if (w0 > bw) {
+        k = Math.max(0.8, bw / w0);
+        s.fontSize = Math.round(pismo * k) + 'px';
+        w = k > 0.8 ? bw : Math.min(maxW, Math.max(bw, Math.ceil(w0 * 0.8)));
+      } else {
+        w = bw;
+      }
+      s.width = w + 'px';
+      h = u.offsetHeight || Math.round(pismo * 1.6);
+      // text vertically in the middle of the covered area
+      if (h < bh) {
+        c = window.getComputedStyle ? window.getComputedStyle(u) : null;
+        s.paddingTop = Math.round((c ? (parseFloat(c.paddingTop) || 0) : 0) + Math.floor((bh - h) / 2)) + 'px';
+        s.paddingBottom = Math.round((c ? (parseFloat(c.paddingBottom) || 0) : 0) + Math.ceil((bh - h) / 2)) + 'px';
+      }
+    }
+    h = u.offsetHeight || Math.round(pismo * 1.6);
     s.left = Math.round(Math.max(0, Math.min(W - w, cx * W - w / 2))) + 'px';
     s.top = Math.round(Math.max(0, Math.min(H - h, cy * H - h / 2))) + 'px';
     // only length and number of pieces, not the objective text (log privacy rule)
@@ -1169,7 +1216,8 @@
   // Phone as in the game (since 1.6.7, "pevny":true): panel exactly the size of misto (the in-game phone display) and each message
   // roughly at height "y" (0–1) as in the phone – free space is distributed above the messages from top to bottom. If the content does not fit,
   // smaller font (down to 70 %), then the oldest messages go as before.
-  function telefonPevny(u, seznam, bubliny, vyska, pismo) {
+  // nejmensi = smallest font step in tenths (7 = 70 %; "vpravo" since TV 1.7.3 down to 60 %, the panel must not grow)
+  function telefonPevny(u, seznam, bubliny, vyska, pismo, nejmensi) {
     var s = u.style, krok, skryto, volno, i, y, posun, b, cs;
     function obsah() {
       cs = window.getComputedStyle ? window.getComputedStyle(u) : null;
@@ -1177,7 +1225,7 @@
     }
     s.height = vyska + 'px';
     s.maxHeight = vyska + 'px';
-    for (krok = 9; obsah() > vyska && krok >= 7; krok--) { s.fontSize = Math.round(pismo * krok / 10) + 'px'; }
+    for (krok = 9; obsah() > vyska && krok >= (nejmensi || 7); krok--) { s.fontSize = Math.round(pismo * krok / 10) + 'px'; }
     skryto = 0;
     while (obsah() > vyska && skryto < bubliny.length - 1) { bubliny[skryto].style.display = 'none'; skryto++; }
     volno = vyska - obsah();
@@ -1338,7 +1386,10 @@
     s.background = 'rgba(18,20,26,' + (cislo(z.pozadi, 0, 100, 90) / 100) + ')';
     s.height = '';
     s.display = 'block';
-    if (z.pevny === true) { telefonPevny(u, seznam, bubliny, vyska, pismo); return; }
+    // "vpravo" (ReCaption 8. 12. 2026, TV 1.7.3): panel always on the right, a fifth smaller than the phone screen (Android sends
+    // misto and the font already smaller) – it stays exactly on misto between the money at the top right and the controls at the
+    // bottom right, the font may shrink more; older TVs show it as the fixed panel next to the phone
+    if (z.pevny === true || z.vpravo === true) { telefonPevny(u, seznam, bubliny, vyska, pismo, z.vpravo === true ? 6 : 7); return; }
     // does not fit: first smaller font (down to 70 % at most), then the oldest messages go – the last one always stays
     h = u.offsetHeight || 0;
     for (krok = 9; h > vyska && krok >= 7; krok--) {
@@ -1509,7 +1560,12 @@
   // and sends back the new values (see core/TvSettings.kt). Values are the same as in the phone.
   var PRUHLEDNOSTI = [0, 20, 40, 60, 80, 90, 100];
   var VELIKOSTI = [0, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48];
-  var POLOHY = ['pres', 'tesne', 'nad', 'nahore'];
+  // Same positions and order as in the phone (core/TvSettings.CHOICES; since ReCaption 8. 12. 2026 / TV 1.7.3 also „presVse“ =
+  // over the whole subtitle area – Android sends it as "poloha":"pres","celaOblast":true and only a new Android knows it)
+  var POLOHY = ['tesne', 'nad', 'nahore', 'pres', 'presVse'];
+  // Positions over the original: since ReCaption 8. 12. 2026 (field „presPlne“, core/AutoOpacity.kt) the bar background over the
+  // original is always 100 % and the background row is hidden; „pruhlednost“ is the value next to the original
+  var POLOHY_PRES = { pres: 1, presVse: 1 };
   //
   // Since 1.5.17 the menu can be opened even without a connection: options are kept on the TV too (localStorage „vzhled“,
   // last values from Android or changed on the TV) and changes made offline wait in „vzhled_zmeny“.
@@ -1529,7 +1585,11 @@
     var n = {
       pruhlednost: cislo(z.pruhlednost, 0, 100, 100),
       velikost: z.podleHry === true ? 0 : cislo(z.velikost, 0, 120, 22),
-      poloha: POLOHY.indexOf(z.poloha) >= 0 ? z.poloha : 'vlastni',
+      poloha: z.poloha === 'pres' && z.celaOblast === true ? 'presVse' : (POLOHY.indexOf(z.poloha) >= 0 ? z.poloha : 'vlastni'),
+      // Android knows „presVse“ (sends celaOblast always)
+      nova: typeof z.celaOblast === 'boolean' || z.nova === true,
+      // over the original the background is always 100 % and its row is hidden (ReCaption 8. 12. 2026)
+      presPlne: z.presPlne === true,
       original: z.original === true,
       // since 1.5.18: padding, text colour, original size, coloured names (default from older Android)
       okraj: Math.round(cislo(z.okraj, 0, 3, 1)),
@@ -1543,10 +1603,14 @@
   // OK menu rows (since 1.5.18 by list): original size only with the original turned on.
   function panelRadky() {
     var r = ['pruhlednost', 'velikost', 'barvaPisma', 'okraj', 'poloha', 'original'];
+    if (pozadiPlne(nastaveni)) { r.shift(); }
     if (nastaveni && nastaveni.original) { r.push('velikostOrig'); }
     r.push('jmena', 'vstup', 'stav');
     return r;
   }
+
+  // Bar over the original with a new Android: background always 100 %, no background row
+  function pozadiPlne(n) { return !!(n && n.presPlne && POLOHY_PRES[n.poloha]); }
 
   // Only options and values that Android also accepts (core/TvSettings.kt).
   function platnaZmena(klic, hodnota) {
@@ -1610,9 +1674,10 @@
     var v = {}, k, zdroj = (posledni && posledni.vzhled) || { pozadi: 100, pismo: 50, poloha: 'nad', cteni: [0.74, 0.98], sirka: 0.84 };
     for (k in zdroj) { if (Object.prototype.hasOwnProperty.call(zdroj, k)) { v[k] = zdroj[k]; } }
     if (!nastaveni) { return v; }
-    v.pozadi = nastaveni.pruhlednost;
+    v.pozadi = pozadiPlne(nastaveni) ? 100 : nastaveni.pruhlednost;
     if (nastaveni.velikost > 0) { v.pismo = Math.round(nastaveni.velikost * 50 / 22); }
     if (nastaveni.poloha === 'nahore') { v.poloha = 'stred'; v.stred = 0.08; }
+    else if (nastaveni.poloha === 'presVse') { v.poloha = 'pres'; }
     else if (nastaveni.poloha !== 'vlastni') { v.poloha = nastaveni.poloha; }
     if (!nastaveni.original) { delete v.original; }
     else if (ukazka && !v.original) { v.original = UKAZKA_JMENO + ': ' + T.pn_ukazka_orig; }
@@ -1740,6 +1805,104 @@
     k.style.display = 'block';
   }
 
+  // ---- Number from the PS5 read by a phone (since 1.7.3.4, „cislo“ message) ----------------------------
+  // While ReCaption for PC (or another reader) is at the pairing step with the 8-digit number, it sends the square
+  // with its page; the TV only shows it (it cannot serve a page itself). An empty message hides it; after 10 min it hides alone.
+  var cisloCasovac = null;
+  function cisloKresli(z) {
+    var c = el('cislo'), img, t1, t2, a;
+    var obr = z && typeof z.obrazek === 'string' && z.obrazek.indexOf('data:image/png;base64,') === 0 ? z.obrazek : null;
+    if (cisloCasovac) { clearTimeout(cisloCasovac); cisloCasovac = null; }
+    if (!obr) { if (c) { c.style.display = 'none'; } return; }
+    if (!c) { c = document.createElement('div'); c.id = 'cislo'; document.body.appendChild(c); }
+    c.textContent = '';
+    img = document.createElement('img');
+    img.src = obr;
+    t1 = document.createElement('div');
+    t1.className = 'cislo-nadpis';
+    t1.textContent = T.cislo_nadpis;
+    t2 = document.createElement('div');
+    t2.className = 'cislo-pod';
+    t2.textContent = T.cislo_pod;
+    c.appendChild(img);
+    c.appendChild(t1);
+    c.appendChild(t2);
+    if (typeof z.adresa === 'string' && /^http:\/\/[0-9.]+:[0-9]+\/[A-Za-z0-9\/_-]*$/.test(z.adresa)) {
+      a = document.createElement('div');
+      a.className = 'cislo-adresa';
+      a.textContent = z.adresa;
+      c.appendChild(a);
+    }
+    c.style.display = 'block';
+    cisloCasovac = setTimeout(function () { cisloKresli(null); }, 600000);
+  }
+
+  // ---- Dubbing (experiment, since 1.7.3.4, „prehraj“ message) --------------------------------------------
+  // The phone sends the recording of a line from its pack (data: address); the TV plays it next to the HDMI picture.
+  // A new message ends the previous recording; a message without sound only stops. Off by default (in the phone).
+  var dabZvuk = null;
+  // Log (8 Dec 2026, owner: "log anything that helps us improve"): the first DAB_PODROBNE recordings in detail
+  // (DUB|tv|hraje|#id|start=…ms – from the message to the sound actually playing), errors with their text, and every 5 min
+  // a summary DUB|tv|souhrn. The lines reach the phone with the TV log (TvLog → the phone's event log and report).
+  var DAB_PODROBNE = 5;
+  var dabPodrobne = DAB_PODROBNE;
+  var dabPocty = null;
+  var dabStart = 0;
+  var dabId = 0;
+  function dabPocet(klic, ms) {
+    var t = Date.now();
+    if (!dabPocty) { dabPocty = { od: t, prijato: 0, hraje: 0, chyba: 0, start: 0, startMax: 0 }; }
+    dabPocty[klic] = (dabPocty[klic] || 0) + 1;
+    if (typeof ms === 'number') { dabPocty.start += ms; if (ms > dabPocty.startMax) { dabPocty.startMax = ms; } }
+    if (t - dabPocty.od >= 300000) { dabSouhrn(); }
+  }
+  function dabSouhrn() {
+    var d = dabPocty;
+    if (!d) { return; }
+    dabPocty = null;
+    zapis('DUB|tv|souhrn|za=' + Math.round((Date.now() - d.od) / 1000) + 's|prijato=' + d.prijato + '|hraje=' + d.hraje +
+      '|chyba=' + d.chyba + (d.hraje ? '|start=' + Math.round(d.start / d.hraje) + '/' + d.startMax + 'ms' : ''));
+  }
+  function dabChyba(kde, e) {
+    dabPocet('chyba');
+    if (dabPodrobne > 0) { dabPodrobne--; zapis('DUB|tv|chyba|' + kde + '|#' + dabId + '|' + zkChyba(e)); }
+  }
+  function dabPrehraj(z) {
+    var src = z && typeof z.zvuk === 'string' && /^data:audio\/[a-z0-9.+-]+;base64,/.test(z.zvuk) ? z.zvuk : null;
+    try {
+      if (dabZvuk) { dabZvuk.pause(); dabZvuk.removeAttribute('src'); }
+      if (!src) { dabSouhrn(); }
+      if (!src || typeof window.Audio === 'undefined') {
+        if (src && dabPodrobne > 0) { dabPodrobne--; zapis('DUB|tv|chyba|Audio chybí'); }
+        return;
+      }
+      if (!dabZvuk) {
+        dabZvuk = new window.Audio();
+        dabZvuk.addEventListener('playing', function () {
+          if (!dabStart) { return; }
+          var ms = Date.now() - dabStart;
+          dabStart = 0;
+          dabPocet('hraje', ms);
+          if (dabPodrobne > 0) {
+            dabPodrobne--;
+            zapis('DUB|tv|hraje|#' + dabId + '|start=' + ms + 'ms|rychlost=' + dabZvuk.playbackRate);
+          }
+        });
+        dabZvuk.addEventListener('error', function () {
+          var k = dabZvuk && dabZvuk.error ? dabZvuk.error.code : '?';
+          dabChyba('prvek', 'kód ' + k);
+        });
+      }
+      dabStart = Date.now();
+      dabId = typeof z.id === 'number' ? z.id : 0;
+      dabPocet('prijato');
+      dabZvuk.src = src;
+      if (typeof z.rychlost === 'number' && z.rychlost >= 0.5 && z.rychlost <= 2) { dabZvuk.playbackRate = z.rychlost; }
+      var p = dabZvuk.play();
+      if (p && typeof p.catch === 'function') { p.catch(function (e) { dabChyba('play', e); }); }
+    } catch (e) { dabChyba('vyjimka', e); /* the TV cannot play it – the HDMI picture keeps running */ }
+  }
+
   function panelOtevri() {
     if (!nastaveni || strana !== 'hra') { return; }
     panelRadek = 0;
@@ -1780,7 +1943,14 @@
     else if (id === 'velikost') { n.velikost = dalsi(VELIKOSTI, n.velikost, krok); hodnota = n.velikost; }
     else if (id === 'barvaPisma') { n.barvaPisma = dalsi([0, 1, 2, 3], n.barvaPisma, krok); hodnota = n.barvaPisma; }
     else if (id === 'okraj') { n.okraj = dalsi(OKRAJE, n.okraj, krok); hodnota = n.okraj; }
-    else if (id === 'poloha') { n.poloha = dalsi(POLOHY, n.poloha, krok); hodnota = n.poloha; }
+    else if (id === 'poloha') {
+      // an older Android does not know „presVse“ – skip it
+      hodnota = n.poloha;
+      do { hodnota = dalsi(POLOHY, hodnota, krok); } while (hodnota === 'presVse' && !n.nova && POLOHY.length > 1);
+      n.poloha = hodnota;
+      // the background row comes and goes with over / next to the original – the cursor stays on Position
+      panelRadek = panelRadky().indexOf('poloha');
+    }
     else if (id === 'velikostOrig') { n.velikostOrig = dalsi(VELIKOSTI, n.velikostOrig, krok); hodnota = n.velikostOrig; }
     else if (id === 'jmena') { n.jmena = !n.jmena; hodnota = n.jmena; }
     else { n.original = !n.original; id = 'original'; hodnota = n.original; }
@@ -1789,7 +1959,9 @@
       try { spojeni.send(JSON.stringify({ typ: 'zmen', klic: klic, hodnota: hodnota })); poslano = true; } catch (e) { zapis('změnu se nepodařilo poslat'); }
     }
     // without a connection (or before Android sends its options) the change waits and is sent after connecting
-    if (poslano) { delete cekajici[klic]; } else { cekajici[klic] = hodnota; }
+    // the latest change goes last (a manual background after a position change must win)
+    delete cekajici[klic];
+    if (!poslano) { cekajici[klic] = hodnota; }
     ulozVzhled();
     zapis('změna vzhledu: ' + klic + (poslano ? '' : ' (uložena, odešle se po připojení)'));
     panelKresli();
@@ -1797,7 +1969,12 @@
 
   // Switches the HDMI input during play (OK menu) and remembers it for the next launch.
   function zmenVstup(cislo) {
-    if (!prijem || prijem.hdmi === cislo) { return; }
+    if (!prijem) { return; }
+    // the same input again: show its picture again (manual fix when the picture stayed black)
+    if (prijem.hdmi === cislo) {
+      if (!prijem.bezVstupu) { zapis('vstup znovu: HDMI ' + cislo); el('obraz').innerHTML = ''; ukazVstup(cislo); }
+      return;
+    }
     prijem.hdmi = cislo;
     pamet('hdmi', String(cislo));
     oznac(cislo - 1);
@@ -1861,6 +2038,8 @@
     predmetySkryj();
     menuPolozkySkryj();
     telefonSkryj();
+    zkZv.hdmi = false;
+    zkZvukKonec();
     P.skryjVstup();
     el('obraz').innerHTML = '';
     var byla = strana;
@@ -1873,7 +2052,7 @@
     // after returning from Licence / Demo / TV test the button you came from stays selected (otherwise Back)
     if (kam === 'napoveda') { napOznac(byla === 'licence' ? 0 : byla === 'ukazka' ? 1 : byla === 'zkouska' ? 3 : 2); }
     if (kam === 'ukazka' || kam === 'licence') { el('zpet').className = 'tl vybrane'; }
-    if (kam === 'zkouska') { zkKresli(); zkOznac(zk.u && !zk.bezi && !zk.poslano ? 1 : 0); }
+    if (kam === 'zkouska') { zkKresli(); zkOznac(zk.u && !zk.bezi && !zk.poslano && !zk.otazka ? 1 : 0); }
     domuStavKresli();
     kafeKresli();
   }
@@ -1997,6 +2176,7 @@
     spojeniAdresa = adresa;
     zivyNaposledy = Date.now();
     zivyHlidat = false;
+    sitPrazdnych = 0;
     if (!zivyCasovac) { zivyCasovac = setInterval(zivyKontrola, 3000); }
     zAndroidu = false;
     zapis('připojeno k ' + adresa);
@@ -2037,6 +2217,14 @@
         // experimental screensaver options (since 1.5.60) – one-off, see blokujSporic
         blokujSporic({ luna: z.sporicLuna !== false, video: z.sporicVideo === 2 ? 2 : (z.sporicVideo === 1 ? 1 : 0),
           vychozi: z.sporicVychozi === true });
+        return;
+      }
+      if (z.typ === 'prehraj') {
+        dabPrehraj(z);
+        return;
+      }
+      if (z.typ === 'cislo') {
+        cisloKresli(z);
         return;
       }
       if (z.typ === 'podpora') {
@@ -2372,6 +2560,7 @@
     zapis(adresa ? 'ruční adresa ' + adresa : 'ruční adresa smazána');
     rucniZavri();
     // with a different address the search starts again (an already running connection is not interrupted)
+    sitPrazdnych = 0;
     if (!spojeni && sitBezi) { hledej(); }
   }
 
@@ -2438,7 +2627,18 @@
     if (!sitBezi || spojeni) { return; }
     var moje = ++hledani;
     function plati() { return sitBezi && !spojeni && moje === hledani; }
-    function znovu() { if (plati()) { sitPozdeji(hledej, 5000); } }
+    // cela: a whole-network round found nothing – wait longer each time (the TV used to scan the network every ~20 s all evening)
+    function znovu(cela) {
+      if (!plati()) { return; }
+      if (document.hidden) { sitCekaNaNavrat = true; zapis('aplikace skrytá, hledání počká na návrat'); return; }
+      var ms = 5000;
+      if (cela) {
+        sitPrazdnych++;
+        ms = SIT_ODSTUPY[Math.min(sitPrazdnych, SIT_ODSTUPY.length) - 1];
+        zapis('v síti nic nenalezeno, zkusím za ' + Math.round(ms / 1000) + ' s');
+      }
+      sitPozdeji(hledej, ms);
+    }
     function jedna(adresa, ms, jinak) {
       zkus(adresa, ms, function (ws) {
         if (ws && plati()) { prevezmi(ws, adresa); return; }
@@ -2484,7 +2684,7 @@
         function dalsi() {
           if (nalezeno || !plati()) { return; }
           while (bezi < 24 && fronta.length) { spust(fronta.shift()); }
-          if (bezi === 0 && !fronta.length) { zapis('v síti nic nenalezeno, zkusím za 5 s'); znovu(); }
+          if (bezi === 0 && !fronta.length) { znovu(true); }
         }
         dalsi();
       });
@@ -2512,6 +2712,7 @@
       if (!zname.length) { return; }
       sitPozdeji(function () {
         if (!plati()) { return; }
+        if (document.hidden) { sitCekaNaNavrat = true; return; }
         var adresa = zname[i % zname.length];
         zkus(adresa, 1500, function (ws) {
           if (ws && plati()) { prevezmi(ws, adresa); return; }
@@ -2700,8 +2901,8 @@
   var ZK_CEKANI = 15000;
   var ZK_KLICE = ['zdroj', 'platforma', 'tv', 'system', 'aplikace', 'chromium', 'jader', 'pamet', 'wasm', 'simd', 'vlakna',
     'vd264', 'vd265', 'mse264', 'mse265', 'js', 'sluzba', 'node', 'arch', 'jaderSluzba', 'pametSluzba', 'wasmSluzba', 'udp',
-    'dek', 'dekMs', 'ms', 'konec'];
-  var zk = { cislo: 0, bezi: false, u: null, vybrane: 0, stav: '', poslano: '', posila: false, cekaKod: null };
+    'dek', 'dekMs', 'zvuk', 'zvukStart', 'zvukMs', 'zvukWa', 'zvukWaMs', 'zvukObraz', 'zvukChyba', 'zvukSlysel', 'ms', 'konec'];
+  var zk = { cislo: 0, bezi: false, u: null, vybrane: 0, stav: '', poslano: '', posila: false, cekaKod: null, otazka: false };
 
   function zkChyba(e) { return String(e && (e.message || e.name) || e).substring(0, 120); }
 
@@ -2764,6 +2965,8 @@
   }
 
   // Decode the whole frame via WebCodecs 3× (the frame is IDR, each one decodes on its own). hotovo(error, times ms)
+  // The sample has no frame reordering (x264 bframes=0, like the PS5 low-latency stream): with reordering a hardware
+  // decoder may hold the only frame and never output it.
   function zkWebCodecs(data, hotovo) {
     var cfg = { codec: 'avc1.64001f', codedWidth: 1280, codedHeight: 720 }, casy = [], n = 0, t0 = 0, konec = false, dec = null;
     function skonci(ch) {
@@ -2806,12 +3009,162 @@
     if (strana === 'zkouska') { zkKresli(); }
   }
 
+  // ---- Sound over the HDMI picture (experimental, since 1.7.3.4; preparation for dubbing) ----------------------
+  // While the remembered HDMI input is shown (like during play), the bundled sample (zkouska/dabing-ukazka.mp3,
+  // ~3 s, Czech sentence from a generic speech synthesizer) plays once via <audio> and once via Web Audio.
+  // Recorded: whether it played (playing / ended, start delay, length), whether the HDMI picture kept running
+  // (LG: <video> currentTime moves, not paused, no error; Samsung tvwindow cannot be measured) and media errors /
+  // events (webOS resource conflict). At the end the tester answers Yes / No: sound and game heard together?
+  var ZK_ZVUK = 'zkouska/dabing-ukazka.mp3';
+  var ZK_ZVUK_LIMIT = 9000;
+  var zkZv = { audio: null, ctx: null, zdroj: null, hdmi: false };
+
+  function zkZvukKonec() {
+    try { if (zkZv.audio) { zkZv.audio.pause(); } } catch (e) { /* nothing */ }
+    try { if (zkZv.zdroj) { zkZv.zdroj.stop(0); } } catch (e) { /* nothing */ }
+    try { if (zkZv.ctx && zkZv.ctx.close) { zkZv.ctx.close(); } } catch (e) { /* nothing */ }
+    zkZv.audio = null; zkZv.ctx = null; zkZv.zdroj = null;
+    if (zkZv.hdmi) {
+      zkZv.hdmi = false;
+      if (strana === 'zkouska') {
+        P.skryjVstup();
+        el('obraz').innerHTML = '';
+        document.documentElement.className = 's-zkouska';
+        document.body.className = 's-zkouska';
+      }
+    }
+  }
+
+  // state of the HDMI picture: {t: currentTime} from the LG <video>, null when it cannot be measured (Samsung)
+  function zkVideoStav(v) {
+    if (!v || typeof v.currentTime !== 'number') { return null; }
+    return { t: v.currentTime, stoji: !!v.paused, chyba: v.error ? (v.error.code || '?') : 0 };
+  }
+  function zkObraz(v, pred) {
+    var po = zkVideoStav(v);
+    if (!po || !pred) { return '–'; }
+    if (po.chyba) { return 'chyba ' + po.chyba; }
+    if (po.stoji) { return 'pauza'; }
+    return po.t > pred.t ? 'hraje' : 'stojí';
+  }
+
+  function zkZvukKrok(u, plati, dalsi) {
+    var cislo = pametHdmi() || 1, video = null, udalosti = [], obraz = [], konec = false, pred, Ctx;
+    Ctx = window.AudioContext || window.webkitAudioContext;
+    if (typeof window.Audio === 'undefined' && !Ctx) { u.zvuk = 'není'; u.zvukWa = 'není'; dalsi(); return; }
+    if (strana !== 'zkouska') { dalsi(); return; }
+    function hotovo() {
+      if (konec) { return; }
+      konec = true;
+      u.zvukObraz = obraz.join('/') || '–';
+      if (udalosti.length) { u.zvukChyba = udalosti.join(','); zapis('TVSCHOP|zvuk: ' + u.zvukChyba); }
+      zkZvukKonec();
+      if (plati()) { dalsi(); }
+    }
+    function udalost(kde, e) {
+      var m = e && e.target && e.target.error;
+      if (udalosti.length < 6) { udalosti.push(kde + (m ? ' ' + (m.code || '') + (m.message ? ' ' + m.message : '') : '')); }
+    }
+    zkStav(T.zk_zvuk.replace('%s', cislo));
+    zapis('TVSCHOP|zvuk přes HDMI ' + cislo);
+    // the input picture below a transparent page (Samsung draws it beneath the whole page)
+    zkZv.hdmi = true;
+    document.documentElement.className = 's-zkouska zk-hdmi';
+    document.body.className = 's-zkouska zk-hdmi';
+    el('obraz').innerHTML = '';
+    P.ukazVstup(cislo, el('obraz'), function () { udalost('hdmi'); });
+    if (P.platforma === 'webos') {
+      video = el('obraz').children && el('obraz').children[el('obraz').children.length - 1];
+      if (video && video.addEventListener) {
+        video.addEventListener('pause', function () { udalost('video pause'); });
+        video.addEventListener('abort', function () { udalost('video abort'); });
+        video.addEventListener('emptied', function () { udalost('video emptied'); });
+      }
+    }
+    // 1) <audio> after the picture has had time to start
+    setTimeout(function () {
+      var a, t0, kon = false, p;
+      if (konec || !plati()) { return; }
+      if (strana !== 'zkouska') { hotovo(); return; }
+      pred = zkVideoStav(video);
+      function dal() {
+        if (kon) { return; }
+        kon = true;
+        obraz.push(zkObraz(video, pred));
+        pred = zkVideoStav(video);
+        setTimeout(webAudio, 500);
+      }
+      if (typeof window.Audio === 'undefined') { u.zvuk = 'není'; dal(); return; }
+      try {
+        a = new window.Audio();
+        zkZv.audio = a;
+        u.zvuk = 'nespustil';
+        a.addEventListener('playing', function () { if (u.zvukStart === undefined) { u.zvukStart = Date.now() - t0; u.zvuk = 'playing'; } });
+        a.addEventListener('ended', function () { u.zvuk = 'ended'; if (u.zvukStart !== undefined) { u.zvukMs = Date.now() - t0 - u.zvukStart; } dal(); });
+        a.addEventListener('error', function (e) { u.zvuk = 'chyba'; udalost('audio', e); dal(); });
+        a.src = ZK_ZVUK;
+        t0 = Date.now();
+        p = a.play();
+        if (p && p['catch']) { p['catch'](function (e) { u.zvuk = 'chyba: ' + zkChyba(e); dal(); }); }
+      } catch (e) { u.zvuk = 'chyba: ' + zkChyba(e); dal(); return; }
+      setTimeout(dal, ZK_ZVUK_LIMIT);
+    }, 2000);
+    // 2) Web Audio (AudioContext): download the same sample, decode, play once
+    function webAudio() {
+      var kon = false, t0 = 0, ctx;
+      if (konec || !plati()) { return; }
+      if (strana !== 'zkouska') { hotovo(); return; }
+      function dal(stav) {
+        if (kon) { return; }
+        kon = true;
+        if (stav) { u.zvukWa = stav; }
+        obraz.push(zkObraz(video, pred));
+        hotovo();
+      }
+      if (!Ctx) { dal('není'); return; }
+      setTimeout(function () { dal(u.zvukWa === 'start' ? 'bez konce' : 'nespustil'); }, ZK_ZVUK_LIMIT);
+      zkNacti(ZK_ZVUK, 'arraybuffer', function (ch, data) {
+        if (kon) { return; }
+        if (ch) { dal('chyba: ' + ch); return; }
+        try {
+          ctx = new Ctx();
+          zkZv.ctx = ctx;
+          if (ctx.state === 'suspended' && ctx.resume) { ctx.resume(); }
+          ctx.decodeAudioData(data, function (buf) {
+            var z;
+            if (kon) { return; }
+            try {
+              z = ctx.createBufferSource();
+              zkZv.zdroj = z;
+              z.buffer = buf;
+              z.connect(ctx.destination);
+              z.onended = function () { u.zvukWaMs = Date.now() - t0; dal('ended ' + (ctx.state || '')); };
+              t0 = Date.now();
+              u.zvukWa = 'start';
+              if (z.start) { z.start(0); } else { z.noteOn(0); }
+            } catch (e) { dal('chyba: ' + zkChyba(e)); }
+          }, function (e) { dal('chyba dekódování' + (e ? ': ' + zkChyba(e) : '')); });
+        } catch (e) { dal('chyba: ' + zkChyba(e)); }
+      });
+    }
+  }
+
+  function zkOdpoved(v) {
+    if (!zk.u) { return; }
+    zk.u.zvukSlysel = v;
+    zk.otazka = false;
+    zapis('TVSCHOP|zvuk i hra: ' + v);
+    zkStav(T.zk_hotovo);
+    if (strana === 'zkouska') { zkOznac(1); }
+  }
+
   function zkMer() {
     var moje = ++zk.cislo, u = {}, z = Date.now(), m;
     function plati() { return zk.cislo === moje; }
     zk.bezi = true;
     zk.u = u;
     zk.poslano = '';
+    zk.otazka = false;
     zapis('TVSCHOP|změřit');
     u.zdroj = P.platforma;
     u.platforma = P.platforma;
@@ -2873,20 +3226,27 @@
           if (ch) { u.dek = 'nejde – vzorek'; dalsi(); return; }
           zkWebCodecs(data, function (ch2, casy) {
             if (!plati()) { return; }
-            if (ch2) { u.dek = 'webcodecs – chyba'; zapis('TVSCHOP|WebCodecs: ' + ch2); dalsi(); return; }
+            // the reason goes into the sent line too (UAUU-GK3R, LG C6: only 'chyba' arrived, the reason stayed in the TV log)
+            if (ch2) { u.dek = 'webcodecs – chyba: ' + ch2; zapis('TVSCHOP|WebCodecs: ' + ch2); dalsi(); return; }
             u.dek = 'webcodecs';
             u.dekMs = Math.min(casy[1], casy[2]);
             dalsi();
           });
         });
+      },
+      // sound over the HDMI picture (experimental, since 1.7.3.4): never stops the rest of the check
+      function (dalsi) {
+        try { zkZvukKrok(u, plati, dalsi); } catch (e) { u.zvuk = 'chyba: ' + zkChyba(e); zkZvukKonec(); dalsi(); }
       }
     ], function () {
       if (!plati()) { return; }
       zk.bezi = false;
       u.ms = Date.now() - z;
       zapis('TVSCHOP|hotovo za ' + u.ms + ' ms · ' + zkRadek(u).substring(8, 160));
-      zkStav(T.zk_hotovo);
-      if (strana === 'zkouska') { zkOznac(1); }
+      // the tester confirms whether the sound and the game were heard together (only when something was played)
+      zk.otazka = u.zvuk !== undefined && u.zvuk !== 'není' || (u.zvukWa !== undefined && u.zvukWa !== 'není');
+      zkStav(zk.otazka ? T.zk_otazka : T.zk_hotovo);
+      if (strana === 'zkouska') { zkOznac(zk.otazka ? 0 : 1); }
     });
   }
 
@@ -2905,6 +3265,12 @@
       r.push([T.zk_r_sluzba, u.sluzba === 'ano' ? 'Node ' + u.node + ' · ' + u.arch + ' · UDP ' + ano(u.udp) : ano(u.sluzba)]);
     }
     if (u.dek !== undefined) { r.push([T.zk_r_snimek, u.dek + (u.dekMs !== undefined ? ' · ' + u.dekMs + ' ms' : '')]); }
+    if (u.zvuk !== undefined) {
+      r.push([T.zk_r_zvuk, u.zvuk + (u.zvukStart !== undefined ? ' · ' + T.zk_start + ' ' + u.zvukStart + ' ms' : '') + (u.zvukMs !== undefined ? ' · ' + u.zvukMs + ' ms' : '')]);
+      r.push([T.zk_r_zvukWa, String(u.zvukWa) + (u.zvukWaMs !== undefined ? ' · ' + u.zvukWaMs + ' ms' : '')]);
+      if (u.zvukObraz !== undefined) { r.push([T.zk_r_zvukObraz, u.zvukObraz + (u.zvukChyba ? ' · ' + u.zvukChyba : '')]); }
+    }
+    if (u.zvukSlysel !== undefined) { r.push([T.zk_r_slysel, ano(u.zvukSlysel)]); }
     if (u.ms !== undefined) { r.push([T.zk_r_celkem, u.ms + ' ms']); }
     return r;
   }
@@ -2919,16 +3285,20 @@
       o.appendChild(d);
     }
     el('zk-stav').textContent = zk.poslano || zk.stav || T.zk_uvod;
+    // during the question Measure / Send become Yes / No
+    el('zk-zmerit').textContent = zk.otazka ? T.zk_tl_ano : T.zk_zmerit;
+    el('zk-poslat').textContent = zk.otazka ? T.zk_tl_ne : T.zk_poslat;
   }
 
   // Buttons from the left: Measure (0), Send (1), Back (2)
   function zkOznac(i) {
     zk.vybrane = Math.max(0, Math.min(2, i));
     el('zk-zmerit').className = 'tl mensi' + (zk.vybrane === 0 ? ' vybrane' : '');
-    el('zk-poslat').className = 'tl mensi' + (zk.vybrane === 1 ? ' vybrane' : '') + (zk.u && !zk.bezi ? '' : ' sede');
+    el('zk-poslat').className = 'tl mensi' + (zk.vybrane === 1 ? ' vybrane' : '') + (zk.u && !zk.bezi || zk.otazka ? '' : ' sede');
     el('zpet').className = 'tl' + (zk.vybrane === 2 ? ' vybrane' : '');
   }
   function zkPotvrd() {
+    if (zk.otazka && zk.vybrane < 2) { zkOdpoved(zk.vybrane === 0 ? 'ano' : 'ne'); return; }
     if (zk.vybrane === 0) { if (!zk.bezi && !zk.posila) { zkMer(); } }
     else if (zk.vybrane === 1) { zkPosli(); }
     else { prejdi('napoveda'); }
@@ -3029,7 +3399,7 @@
   }
 
   function zkPosli() {
-    if (!zk.u || zk.bezi || zk.posila) { return; }
+    if (!zk.u || zk.bezi || zk.posila || zk.otazka) { return; }
     zk.posila = true;
     zk.poslano = T.zk_posilam;
     if (strana === 'zkouska') { zkKresli(); }
@@ -3084,6 +3454,29 @@
   sitBezi = true;
   hledej();
   if (P.telefonZeSite) { P.telefonZeSite(zeSluzby); }
+
+  // Back in the app (since 12/2026): the search that waited while hidden starts again at once (shortest interval); after „Ukončit“
+  // ("Quit") that only hid the app it starts again too; the connection watchdog does not count the hidden time.
+  try {
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { return; }
+      zivyNaposledy = Date.now();
+      sitPrazdnych = 0;
+      if (!sitBezi) { sitBezi = true; zapis('návrat do aplikace, hledám znovu'); hledej(); }
+      else if (sitCekaNaNavrat && !spojeni) { sitCekaNaNavrat = false; zapis('návrat do aplikace, hledám znovu'); hledej(); }
+    });
+  } catch (e) { /* ignore */ }
+  // Samsung hides the HDMI picture when the app is hidden (Home, another app) and did not show it again – black screen with
+  // subtitles until Back and choosing the input again (since 12/2026). Only platforms that hide the picture have the hook.
+  if (P.priNavratu) {
+    P.priNavratu(function () {
+      if (strana === 'hra' && prijem && !prijem.bezVstupu) {
+        zapis('návrat do aplikace: obraz HDMI ' + prijem.hdmi + ' znovu');
+        el('obraz').innerHTML = '';
+        ukazVstup(prijem.hdmi);
+      }
+    });
+  }
 
   // Welcome screen only the first time (since 1.5.17): with a remembered HDMI input it goes straight to the game.
   if (znacka.indexOf('ukazka') >= 0) { spustUkazku(); }
