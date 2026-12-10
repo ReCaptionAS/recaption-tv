@@ -1605,7 +1605,7 @@
     var r = ['pruhlednost', 'velikost', 'barvaPisma', 'okraj', 'poloha', 'original'];
     if (pozadiPlne(nastaveni)) { r.shift(); }
     if (nastaveni && nastaveni.original) { r.push('velikostOrig'); }
-    r.push('jmena', 'vstup', 'stav');
+    r.push('vstup', 'stav');   // Jména barevně od 1.7.8 pryč – barevná jména jsou vždy zapnutá (jako v telefonu)
     return r;
   }
 
