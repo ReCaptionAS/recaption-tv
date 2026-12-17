@@ -10,8 +10,8 @@
  * This is the only place where the TV receives messages. It can be tested without Android:
  * `node webos/posilac.js` sends test lines from a computer.
  *
- * The file is the same in webos/obchod/app and in tizen/app (the APK build checks this, task
- * samsungBalicek). What LG and Samsung do differently is in platforma.js (window.ReCaptionTv).
+ * The file is shared by the LG and Samsung apps; the build puts it into both packages (buildSrc
+ * TvSlozeni.kt). What LG and Samsung do differently is in platforma.js (window.ReCaptionTv).
  *
  * Deliberately written the old way (ES5: var, function, no arrows or template literals),
  * because TVs from 2016–2017 have a Chromium 38 browser (LG) and Samsungs from
@@ -373,6 +373,16 @@
 
   function el(id) { return document.getElementById(id); }
 
+  // Show a centered box (subtitle bar, dialogs). Samsung TVs from 2015–2016 (Tizen 2.3/2.4, WebKit 538) know flexbox only
+  // as "-webkit-flex" and silently ignore "flex" – the bar stayed hidden and the player saw objectives but no subtitles
+  // (report 15 Dec 2026, UE55KU6092). Never set display = 'flex' directly; checked by testy/tv/prijimac.test.js.
+  function ukazFlex(e) {
+    var s = e.style;
+    s.display = 'flex';
+    if (s.display !== 'flex') { s.display = '-webkit-flex'; }
+    if (s.display !== 'flex' && s.display !== '-webkit-flex') { s.display = 'block'; }
+  }
+
   function sitPozdeji(fn, ms) {
     var t = setTimeout(fn, ms);
     sitCasovace.push(t);
@@ -541,6 +551,14 @@
     }
     el('pomale').style.display = 'none';
     if (podpis !== stavPodpis) { stavPodpis = podpis; ukazat = true; }
+    // during the game only when at least one line is orange (something does not run / the player must act) – an all-green
+    // status is not shown over the game at all (ReCaption 1.7.8, owner); with the look menu open (OK) the full overview as before
+    if (strana === 'hra' && panelRadek < 0 && !pozor) {
+      if (stavCasovac) { clearTimeout(stavCasovac); stavCasovac = null; }
+      if (r.length) { radkyDo(e, r); }
+      e.style.display = 'none';
+      return;
+    }
     if (!r.length) { e.style.display = 'none'; return; }
     if (!ukazat && e.style.display !== 'block') { return; }
     radkyDo(e, r);
@@ -582,7 +600,7 @@
     } else {
       t.textContent = text;
     }
-    el('pruh').style.display = 'flex';
+    ukazFlex(el('pruh'));
   }
 
   // Name color from Android – only the #RRGGBB form, nothing else gets into the style.
@@ -832,7 +850,7 @@
         t.appendChild(smer(radek, c.text));
       }
     }
-    el('pruh').style.display = 'flex';
+    ukazFlex(el('pruh'));
     vzhledPruhu(vzhled, casti);
   }
 
@@ -951,7 +969,7 @@
   // "x" / "o" / "s" / "t" (white disc with a symbol), "L1" / "R1" / "L2" / "R2", several separated by a space ("L2 R2").
   var ROH_MAX = 8;
   // Since 1.5.42 also "LS" / "RS" – stick (letter in a circle with four arrows).
-  var ROH_IKONY = { x: 1, o: 1, s: 1, t: 1, L1: 1, R1: 1, L2: 1, R2: 1, L3: 1, R3: 1, LS: 1, RS: 1 };
+  var ROH_IKONY = { x: 1, o: 1, s: 1, t: 1, L1: 1, R1: 1, L2: 1, R2: 1, L3: 1, R3: 1, LS: 1, RS: 1, TP: 1 };
 
   // Button icons after the item text: disc with a symbol built from boxes (× two lines, ○ ring, □ square,
   // △ two triangles from borders) – older webOS cannot render the Unicode symbols; L1…R2 white rectangle with text. Unknown = nothing.
@@ -971,6 +989,9 @@
           c.className = 'z' + j;
           s.appendChild(c);
         }
+      } else if (k === 'TP') {
+        // touchpad (since 1.7.13): white trapezoid from borders
+        s.className = 'roh-tp';
       } else if (k.length === 2) {
         s.className = 'roh-tl';
         s.textContent = k;
@@ -1390,17 +1411,23 @@
     // misto and the font already smaller) – it stays exactly on misto between the money at the top right and the controls at the
     // bottom right, the font may shrink more; older TVs show it as the fixed panel next to the phone
     if (z.pevny === true || z.vpravo === true) { telefonPevny(u, seznam, bubliny, vyska, pismo, z.vpravo === true ? 6 : 7); return; }
-    // does not fit: first smaller font (down to 70 % at most), then the oldest messages go – the last one always stays
-    h = u.offsetHeight || 0;
+    // does not fit: first smaller font (down to 70 % at most), then the oldest messages go – the last one always stays.
+    // The content height is measured (list + bottom padding) – offsetHeight of the panel is capped by maxHeight, so up to
+    // TV 1.7.10 nothing ever shrank and the text was cut at the bottom (report CDUFJ7XF, SMS preview panel, 14. 12. 2026)
+    function obsah() {
+      var cs = window.getComputedStyle ? window.getComputedStyle(u) : null;
+      return (seznam.offsetTop || 0) + (seznam.offsetHeight || 0) + (cs ? (parseFloat(cs.paddingBottom) || 0) + (parseFloat(cs.borderBottomWidth) || 0) : 0);
+    }
+    h = obsah();
     for (krok = 9; h > vyska && krok >= 7; krok--) {
       s.fontSize = Math.round(pismo * krok / 10) + 'px';
-      h = u.offsetHeight || 0;
+      h = obsah();
     }
     skryto = 0;
     while (h > vyska && skryto < bubliny.length - 1) {
       bubliny[skryto].style.display = 'none';
       skryto++;
-      h = u.offsetHeight || 0;
+      h = obsah();
     }
     // a longer translation of the last (only remaining) message may not fit even with the smallest font – previously the rest was just
     // cut off (the owner: „originál má poslední zprávu dole celou, u nás polovina chybí“ ("the original shows the last message whole, ours misses half")); the window may be taller,
@@ -1504,6 +1531,26 @@
     }
   }
 
+  // Text of a description / game tip with button icons (since 1.7.12): the phone sends ✕ ○ □ △ (▭ touchpad since 1.7.13) in the text where the button is
+  // in the middle of a sentence (core ButtonIcons.pieces, TvMessages.TIP_ICONS_TV) – drawn as the same disc as the corner icons
+  // (rohIkony), because older webOS cannot render the Unicode symbols.
+  var POPIS_IKONY = { '\u2715': 'x', '\u25CB': 'o', '\u25A1': 's', '\u25B3': 't', '\u25AD': 'TP' };
+  function popisText(u, text) {
+    var i, c, kus = '', s;
+    for (i = 0; i < text.length; i++) {
+      c = text.charAt(i);
+      if (POPIS_IKONY.hasOwnProperty(c)) {
+        if (kus) { u.appendChild(document.createTextNode(kus)); kus = ''; }
+        s = document.createElement('span');
+        rohIkony(s, POPIS_IKONY[c], false);
+        while (s.firstChild) { u.appendChild(s.firstChild); }
+      } else {
+        kus += c;
+      }
+    }
+    if (kus) { u.appendChild(document.createTextNode(kus)); }
+  }
+
   // "okno":2 (since 1.7.2) = second mission card on the map (task card top left) in its own element #menupopis2.
   function popisUkaz(z) {
     var dva = z.okno === 2, k = dva ? 2 : 1, u = el(dva ? 'menupopis2' : 'menupopis'), s, W = 1920, H = 1080, m, nadpis, text, n, w, h, barva;
@@ -1535,11 +1582,13 @@
       u.appendChild(n);
       if (/\S/.test(text)) { u.appendChild(document.createTextNode('\n')); }
     }
-    if (/\S/.test(text)) { u.appendChild(document.createTextNode(text)); }
+    if (/\S/.test(text)) { popisText(u, text); }
     radkyUkaz(u, z.radky);
     smer(u, nadpis + text);
     barva = barvaJmena(z.barva);
     s.color = barva || '#FFFFFF';
+    // dark text on a light card (SMS preview, since 1.7.13) without the black shadow – it would blur the letters
+    s.textShadow = barva && parseInt(barva.substring(1, 3), 16) + parseInt(barva.substring(3, 5), 16) + parseInt(barva.substring(5, 7), 16) < 384 ? 'none' : '';
     // backdrop colour (since 1.6.10, game tips in grey-blue as in the game – "podklad":"#RRGGBB"); black without it
     s.background = podkladRgba(z.podklad, cislo(z.pozadi, 0, 100, 90));
     s.fontSize = cislo(z.pismo, 16, 120, 32) + 'px';
@@ -1838,7 +1887,7 @@
   }
 
   // ---- Dubbing (experiment, since 1.7.3.4, „prehraj“ message) --------------------------------------------
-  // The phone sends the recording of a line from its pack (data: address); the TV plays it next to the HDMI picture.
+  // The phone sends the recording of a line from its pack (data: and an address on the phone); the TV plays it next to the HDMI picture.
   // A new message ends the previous recording; a message without sound only stops. Off by default (in the phone).
   var dabZvuk = null;
   // Log (8 Dec 2026, owner: "log anything that helps us improve"): the first DAB_PODROBNE recordings in detail
@@ -1861,18 +1910,455 @@
     if (!d) { return; }
     dabPocty = null;
     zapis('DUB|tv|souhrn|za=' + Math.round((Date.now() - d.od) / 1000) + 's|prijato=' + d.prijato + '|hraje=' + d.hraje +
-      '|chyba=' + d.chyba + (d.hraje ? '|start=' + Math.round(d.start / d.hraje) + '/' + d.startMax + 'ms' : ''));
+      '|chyba=' + d.chyba + (d.hraje ? '|start=' + Math.round(d.start / d.hraje) + '/' + d.startMax + 'ms' : '') +
+      (d.rozbaleniN ? '|rozbaleni=' + Math.round(d.rozbaleni / d.rozbaleniN) + '/' + d.rozbaleniMax + 'ms' : '') +
+      (d.ticho ? '|ticho=' + Math.round(d.ticho / d.hraje) + '/' + d.tichoMax + 'ms' : '') +
+      (d.predem ? '|predem=' + d.predem : '') + (d.chybi ? '|chybi=' + d.chybi : '') + (d.stalo ? '|vystup-stal=' + d.stalo : '') +
+      (d.soubezne ? '|soubezne=max ' + d.soubezne : '') + (d.strop ? '|strop=' + d.strop : ''));
+  }
+  // Since 1.7.9 (10 Dec 2026): webOS with Chrome 38 refused every data: recording in <audio> (error code 4,
+  // MEDIA_ERR_SRC_NOT_SUPPORTED) while a file from a path played. The phone now also offers the recording at
+  // http://<phone>:<port>/dabing/<id>.<ext>?k=<key> (field "adresa", a path on the connection to the phone); it is tried
+  // first, data: only after it fails. Each result goes straight back to the phone ({"typ":"dabing","stav":…}) – after two
+  // refused recordings in a row the phone plays the dubbing itself.
+  var dabZaloha = null;
+  var dabNahlaseno = -1;
+  // id: the recording the result belongs to (with lines over each other a later one may already have arrived)
+  // ms: how long the TV took from the message to starting the sound (the phone works out the network time from it)
+  function dabVysledek(stav, kod, id, ms) {
+    if (typeof id !== 'number') { id = dabId; }
+    if (dabNahlaseno === id) { return; }
+    dabNahlaseno = id;
+    dabOdpoved(id, stav, kod, ms);
+  }
+  function dabOdpoved(id, stav, kod, ms) {
+    var o = { typ: 'dabing', id: id, stav: stav, kod: kod || 0 };
+    if (typeof ms === 'number') { o.ms = ms; }
+    if (!spojeni) { return; }
+    try { spojeni.send(JSON.stringify(o)); } catch (e) { /* the connection dropped */ }
+  }
+  function dabAdresa(z) {
+    var m = /^wss?:\/\/(\d+\.\d+\.\d+\.\d+:\d+)/.exec(spojeniAdresa || '');
+    if (!m || !z || typeof z.adresa !== 'string' || !/^\/dabing\/\d{1,7}\.[a-z0-9]{2,4}\?k=[A-Za-z0-9]{8,40}$/.test(z.adresa)) { return null; }
+    return 'http://' + m[1] + z.adresa;
   }
   function dabChyba(kde, e) {
+    // the address did not play: try the same recording as data: (older way) before reporting it to the phone
+    // a refused play() promise comes with the element error – the error event decides (fallback to data:)
+    if (kde === 'play' && dabZaloha) { return; }
+    if (kde === 'prvek' && dabZaloha && dabZvuk) {
+      var d = dabZaloha;
+      dabZaloha = null;
+      if (dabPodrobne > 0) { dabPodrobne--; zapis('DUB|tv|adresa nehraje|#' + dabId + '|' + zkChyba(e)); }
+      try {
+        dabStart = Date.now();
+        dabZvuk.src = d;
+        var p = dabZvuk.play();
+        if (p && typeof p.catch === 'function') { p.catch(function (x) { dabChyba('play', x); }); }
+        return;
+      } catch (x) { e = x; kde = 'vyjimka'; }
+    }
     dabPocet('chyba');
     if (dabPodrobne > 0) { dabPodrobne--; zapis('DUB|tv|chyba|' + kde + '|#' + dabId + '|' + zkChyba(e)); }
+    dabVysledek('chyba', dabZvuk && dabZvuk.error ? dabZvuk.error.code : 0);
   }
-  function dabPrehraj(z) {
-    var src = z && typeof z.zvuk === 'string' && /^data:audio\/[a-z0-9.+-]+;base64,/.test(z.zvuk) ? z.zvuk : null;
+  // Since 1.7.10 (13 Dec 2026, owner's LG OLED B7 with webOS 3.9, app in TV 1.7.9: "in the TV only three words of every
+  // fifth line, then no sound at all, not even the game's"): <audio> on webOS plays through the TV's hardware audio
+  // decoder – the same one the HDMI input (<video> ext://hdmi) needs. A new recording every few seconds made them fight
+  // over it (cut recordings, sporadic error code 4) until the HDMI input lost its sound for good. LG's guide (Multi-Sound
+  // Playback) says: one <audio> per app at most, sound effects next to video through Web Audio. So the dubbing now plays
+  // through Web Audio (decoded in software, mixed with the TV sound): bytes from the data: field (no download), the address
+  // on the phone only when data: is missing. On LG an <audio> is never used for dubbing; Samsung only falls back to it
+  // without Web Audio. Guard: when the HDMI picture stops after a recording started (paused / error / ended), the TV turns
+  // the dubbing off for this run (DUB|tv|vypnuto), reopens the input so the game has its sound back and answers every
+  // further recording with an error – after two the phone plays the dubbing itself (core/DubTv).
+  // Lines over each other like in the game (13 Dec 2026, owner: "let them play over each other, like the original"):
+  // a new recording starts at once, the one playing finishes – nothing is cut. At most DAB_SOUBEZNE at the same time
+  // (same rule and number as core/DubMix in the phone / PC / iPhone, which sends only what passed there); above it the new
+  // one is not played and the playing ones are left alone (DUB|tv|souhrn …|soubezne=max N|strop=M).
+  // 3 → 8 on 15 Dec 2026 (owner: "sometimes five people talk there"): mixed in software, the cap is only an overload guard.
+  var DAB_SOUBEZNE = 8;
+  // Delay (15 Dec 2026, owner: "in the TV it is half a second later than on the phone"). "start" above covers only the
+  // message → start() part; what was found and changed:
+  //  - recordings of the next lines come ahead („dabingPredem“), are decoded and wait in dabPredem; the subtitle then needs
+  //    only a short command („prehraj“ with pripraveno:true). Not there → answer "chybi", the phone sends the whole one;
+  //  - silence at the beginning of a recording is skipped (MP3 itself adds ~50 ms; logged as ticho=);
+  //  - the TV speeds up as much as the phone (up to 1.25×) and keeps the pitch (dabZrychli). Until then it was limited to
+  //    1.15× because playbackRate raises the pitch, so longer lines fell behind the phone by up to 0.36 s;
+  //  - the output is kept awake by an inaudible signal (newer Chromium puts a silent output to sleep).
+  // The delay of the TV's own sound output (after start()) cannot be changed here; DUB|tv|vystup logs what the browser knows.
+  var DAB_RYCHLOST_MAX = 1.15;   // only for playbackRate (raises the pitch) – when dabZrychli cannot be used
+  var DAB_PREDEM = 8;            // prepared recordings (same as KEEP in core/DubAhead)
+  var DAB_PREDEM_S = 60;         // and at most this many seconds of sound together
+  var dabPredem = [];            // {id, otisk, n: prepared recording}
+  var dabTeply = null;           // the inaudible signal
+  var dabVystupZapsan = false;
+  var dabHodiny = null;          // {c: ctx.currentTime, t: Date.now()} at the last start
+  var dabCtx = null;
+  var dabZdroje = [];   // recordings decoding or playing: {s: BufferSource or null}
+  var dabPoradi = 0;
+  var dabVypnuto = '';
+  function dabKontext() {
+    var C;
+    if (!dabCtx) {
+      C = window.AudioContext || window.webkitAudioContext;
+      if (!C) { return null; }
+      dabCtx = new C();
+    }
+    if (dabCtx.state === 'suspended' && dabCtx.resume) { try { dabCtx.resume(); } catch (e) { /* nothing */ } }
+    if (!dabTeply) { dabZahrej(dabCtx); }
+    return dabCtx;
+  }
+  // A looped signal of ±0.000001 (below one step of 16-bit sound, so nothing is heard) – the output does not fall asleep
+  // between lines. Ends with dabZastav.
+  function dabZahrej(ctx) {
+    var b, d, i, s;
+    if (!ctx.createBuffer || !ctx.sampleRate) { return; }
     try {
-      if (dabZvuk) { dabZvuk.pause(); dabZvuk.removeAttribute('src'); }
-      if (!src) { dabSouhrn(); }
-      if (!src || typeof window.Audio === 'undefined') {
+      b = ctx.createBuffer(1, Math.round(ctx.sampleRate), ctx.sampleRate);
+      d = b.getChannelData(0);
+      for (i = 0; i < d.length; i++) { d[i] = i % 2 ? 0.000001 : -0.000001; }
+      s = ctx.createBufferSource();
+      s.buffer = b;
+      s.loop = true;
+      s.connect(ctx.destination);
+      if (s.start) { s.start(0); } else { s.noteOn(0); }
+      dabTeply = s;
+    } catch (e) { dabTeply = null; }
+  }
+  // How well O samples of x from p fit those from q (every skok-th one).
+  function dabShoda(x, p, q, O, skok) {
+    var c = 0, e = 0.000001, i, v;
+    for (i = 0; i < O; i += skok) { v = x[p + i]; c += v * x[q + i]; e += v * v; }
+    return c > 0 ? c * c / e : -c * c / e;
+  }
+  // Faster (or slower) speech with the same pitch (WSOLA): 40 ms pieces laid over each other by 10 ms, each shifted by up to
+  // ±8 ms to where it fits the previous one best. x: samples, vz: sampling rate. With hotovo(y) it works in short slices
+  // (recordings sent ahead – the subtitles must not wait), otherwise returns the new samples at once.
+  function dabZrychli(x, rychlost, vz, hotovo) {
+    var N = Math.round(vz * 0.04), O = Math.round(vz * 0.01), S = Math.round(vz * 0.008), hrube = Math.max(1, Math.round(vz / 6000));
+    var krok = N - O, n = x.length, y, o, konec, k = 1;
+    if (n < N * 3 || Math.abs(rychlost - 1) < 0.02) { if (hotovo) { hotovo(x); } return x; }
+    y = new Float32Array(Math.ceil(n / rychlost) + 4 * N);
+    y.set(x.subarray(0, krok));
+    o = krok;
+    konec = krok;   // where the previous piece would go on in x
+    function kus() {
+      var vstup = Math.round(k * krok * rychlost), j, i, a, w, nej = -Infinity, nejJ = 0, od = Math.max(-S, -vstup), po = S;
+      if (vstup + S + N > n || konec + O > n) {
+        for (i = konec; i < n && o < y.length; i++) { y[o++] = x[i]; }
+        return false;
+      }
+      for (j = od; j <= po; j += hrube) { a = dabShoda(x, vstup + j, konec, O, hrube); if (a > nej) { nej = a; nejJ = j; } }
+      od = Math.max(od, nejJ - hrube + 1);
+      po = Math.min(po, nejJ + hrube - 1);
+      for (j = od; j <= po; j++) { a = dabShoda(x, vstup + j, konec, O, hrube); if (a > nej) { nej = a; nejJ = j; } }
+      vstup += nejJ;
+      for (i = 0; i < O; i++) { w = i / O; y[o + i] = x[konec + i] * (1 - w) + x[vstup + i] * w; }
+      y.set(x.subarray(vstup + O, vstup + krok), o + O);
+      o += krok;
+      konec = vstup + krok;
+      k++;
+      return true;
+    }
+    function dil() {
+      var t = Date.now();
+      while (kus()) { if (Date.now() - t >= 8) { setTimeout(dil, 4); return; } }
+      hotovo(y.subarray(0, o));
+    }
+    if (hotovo) { dil(); return null; }
+    while (kus()) { /* all at once */ }
+    return y.subarray(0, o);
+  }
+  // Decoded recording → ready to play: {buf, od: skipped silence in s, ticho: in ms, rychlost: left for playbackRate,
+  // tempo: what the recording really plays at, uprava: ms spent here, delka: s}. With hotovo(n) in slices (sent ahead).
+  // A recording needed now is not stretched on a TV where that takes long (dabPomale) – it would only start later.
+  var DAB_UPRAVA_MAX = 40;   // ms
+  var dabPomale = false;
+  function dabPriprav(ctx, buf, rychlost, hotovo) {
+    var t = Date.now(), n = { buf: buf, od: 0, ticho: 0, rychlost: Math.min(rychlost, DAB_RYCHLOST_MAX), tempo: 0, uprava: 0, delka: buf.duration || 0 };
+    var x, i, k, vz, konec, y, d;
+    function hotove() {
+      if (!n.tempo) { n.tempo = n.rychlost; }
+      n.uprava = Date.now() - t;
+      if (hotovo) { hotovo(n); }
+      return n;
+    }
+    function vloz(y) {
+      var b;
+      try {
+        b = ctx.createBuffer(1, y.length, vz);
+        b.getChannelData(0).set(y);
+        n.buf = b;
+        n.od = 0;
+        n.rychlost = 1;
+        n.tempo = rychlost;
+        n.delka = y.length / vz;
+      } catch (e) { /* as decoded, only a little faster */ }
+      return hotove();
+    }
+    try {
+      if (buf.getChannelData && ctx.createBuffer && buf.length) {
+        vz = buf.sampleRate;
+        x = buf.getChannelData(0);
+        konec = Math.min(x.length, vz);   // at most 1 s
+        for (i = 0; i < konec && Math.abs(x[i]) < 0.01; i++) { /* silence */ }
+        if (i < konec) { n.od = Math.max(0, i - Math.round(vz * 0.015)) / vz; }
+        n.ticho = Math.round(n.od * 1000);
+        if (Math.abs(rychlost - 1) >= 0.02 && (hotovo || !dabPomale)) {
+          if (buf.numberOfChannels > 1) {
+            d = new Float32Array(x.length);
+            y = buf.getChannelData(1);
+            for (k = 0; k < x.length; k++) { d[k] = (x[k] + y[k]) / 2; }
+            x = d;
+          }
+          x = x.subarray(Math.round(n.od * vz));
+          if (hotovo) { dabZrychli(x, rychlost, vz, vloz); return null; }
+          y = dabZrychli(x, rychlost, vz);
+          if (Date.now() - t > DAB_UPRAVA_MAX) { dabPomale = true; }
+          return vloz(y);
+        }
+      }
+    } catch (e) { n.buf = buf; }
+    return hotove();
+  }
+  function dabTempo(z) { return typeof z.rychlost === 'number' && z.rychlost >= 0.5 && z.rychlost <= 2 ? z.rychlost : 1; }
+  function dabData(z) { return z && typeof z.zvuk === 'string' && /^data:audio\/[a-z0-9.+-]+;base64,/.test(z.zvuk) ? z.zvuk : null; }
+  function dabNajdi(id, otisk) {
+    var i;
+    for (i = 0; i < dabPredem.length; i++) { if (dabPredem[i].id === id && dabPredem[i].otisk === otisk) { return dabPredem[i]; } }
+    return null;
+  }
+  function dabUloz(id, otisk, n) {
+    var i, s = 0;
+    for (i = dabPredem.length - 1; i >= 0; i--) { if (dabPredem[i].id === id) { dabPredem.splice(i, 1); } }
+    dabPredem.push({ id: id, otisk: otisk, n: n });
+    for (i = dabPredem.length - 1; i >= 0; i--) {
+      s += dabPredem[i].n.delka;
+      if (i < dabPredem.length - 1 && (dabPredem.length - i > DAB_PREDEM || s > DAB_PREDEM_S)) { dabPredem.splice(0, i + 1); break; }
+    }
+  }
+  // Recording of a line that may come next: decode and keep, play nothing. The phone sends another one after the answer.
+  function dabPripravPredem(z) {
+    var id = z && typeof z.id === 'number' ? z.id : 0, otisk = z && typeof z.otisk === 'string' ? z.otisk : '', data = dabData(z), ctx = null;
+    function konec(ok) { dabOdpoved(id, ok ? 'pripraveno' : 'nepripraveno', 0); }
+    if (dabNajdi(id, otisk)) { konec(true); return; }
+    try { ctx = dabVypnuto || !data || !window.atob ? null : dabKontext(); } catch (e) { ctx = null; }
+    if (!ctx) { konec(false); return; }
+    try {
+      ctx.decodeAudioData(dabBajty(data), function (buf) {
+        dabPriprav(ctx, buf, dabTempo(z), function (n) { dabUloz(id, otisk, n); konec(true); });
+      }, function () { konec(false); });
+    } catch (e) { konec(false); }
+  }
+  // Once per run: what the browser knows about the sound output. blok = the smallest step of ctx.currentTime seen,
+  // rozbeh = how long after start() the output clock moved. What the TV adds after that is not visible to the app.
+  function dabVystup(ctx) {
+    var t0 = Date.now(), c0 = ctx.currentTime, minule = c0, blok = 0, rozbeh = -1, kolik = 0;
+    if (dabVystupZapsan || typeof c0 !== 'number') { return; }
+    dabVystupZapsan = true;
+    function ms(v) { return typeof v === 'number' ? Math.round(v * 1000) + 'ms' : '?'; }
+    function mer() {
+      var c = ctx.currentTime;
+      if (c > minule) {
+        if (rozbeh < 0) { rozbeh = Date.now() - t0; }
+        if (!blok || c - minule < blok) { blok = c - minule; }
+        minule = c;
+      }
+      kolik++;
+      if (kolik < 60) { setTimeout(mer, 4); return; }
+      zapis('DUB|tv|vystup|vzorkovani=' + (ctx.sampleRate || '?') + '|blok=' + (blok ? ms(blok) : '?') + '|rozbeh=' + (rozbeh < 0 ? '?' : rozbeh + 'ms') +
+        '|baseLatency=' + ms(ctx.baseLatency) + '|outputLatency=' + ms(ctx.outputLatency));
+    }
+    setTimeout(mer, 4);
+  }
+  // did the output clock run between two recordings? (it stands = the output was asleep and the sound starts late)
+  function dabHodinyZkontroluj(ctx) {
+    var t = Date.now(), c = ctx.currentTime;
+    if (typeof c !== 'number') { return; }
+    if (dabHodiny && dabPocty && (t - dabHodiny.t) - (c - dabHodiny.c) * 1000 > 200) { dabPocty.stalo = (dabPocty.stalo || 0) + 1; }
+    dabHodiny = { c: c, t: t };
+  }
+  // Ends all recordings (end of reading, dubbing turned off; Web Audio and the Samsung fallback <audio>); late decoding
+  // results are dropped.
+  function dabZastav() {
+    var z = dabZdroje, i, s;
+    dabPoradi++;
+    dabZdroje = [];
+    dabHodiny = null;
+    if (dabTeply) { z.push({ s: dabTeply }); dabTeply = null; }
+    for (i = 0; i < z.length; i++) {
+      s = z[i].s;
+      if (!s) { continue; }
+      try { s.onended = null; if (s.stop) { s.stop(0); } else if (s.noteOff) { s.noteOff(0); } } catch (e) { /* already ended */ }
+      try { s.disconnect(); } catch (e) { /* nothing */ }
+    }
+    if (dabZvuk) { try { dabZvuk.pause(); dabZvuk.removeAttribute('src'); } catch (e) { /* nothing */ } }
+  }
+  function dabPryc(m) {
+    var i = dabZdroje.indexOf(m);
+    if (i >= 0) { dabZdroje.splice(i, 1); }
+  }
+  function dabBajty(data) {
+    var b = window.atob(data.substring(data.indexOf(',') + 1)), n = b.length, u = new Uint8Array(n), i;
+    for (i = 0; i < n; i++) { u[i] = b.charCodeAt(i); }
+    return u.buffer;
+  }
+  // The HDMI picture of the game (LG <video>), null when it cannot be watched (Samsung tvwindow, not playing).
+  function dabHdmi() {
+    var o, c;
+    if (P.platforma !== 'webos' || strana !== 'hra' || !prijem || prijem.bezVstupu) { return null; }
+    o = el('obraz');
+    c = o && o.children;
+    return c && c.length ? c[c.length - 1] : null;
+  }
+  function dabHdmiStav(v) {
+    if (!v || typeof v.paused !== 'boolean') { return ''; }
+    return v.error ? 'chyba ' + (v.error.code || '?') : v.ended ? 'konec' : v.paused ? 'pauza' : 'hraje';
+  }
+  // after a recording starts: was the HDMI picture running before and is it not any more → dubbing off, input reopened
+  function dabHlidej(v, pred) {
+    function kontrola() {
+      var ted;
+      if (dabVypnuto || dabHdmi() !== v) { return; }
+      ted = dabHdmiStav(v);
+      if (ted && ted !== 'hraje') { dabVypni('hdmi ' + ted); }
+    }
+    if (!v || pred !== 'hraje') { return; }
+    setTimeout(kontrola, 1500);
+    setTimeout(kontrola, 5000);
+  }
+  function dabVypni(proc) {
+    if (dabVypnuto) { return; }
+    dabVypnuto = proc;
+    dabZastav();
+    zapis('DUB|tv|vypnuto|' + proc + ' · hraje telefon');
+    dabVysledek('chyba', 0);
+    if (strana === 'hra' && prijem && !prijem.bezVstupu) {
+      zapis('vstup znovu: HDMI ' + prijem.hdmi + ' (po dabingu)');
+      el('obraz').innerHTML = '';
+      ukazVstup(prijem.hdmi);
+    }
+  }
+  function dabWebAudio(z, data, adresa, ctx, predem) {
+    var moje = dabPoradi, odkud = 'data', bajty = null, hdmi = dabHdmi(), pred = dabHdmiStav(hdmi), id = dabId, zacatek = dabStart;
+    var m = { s: null };
+    var rozbaleni = -1, tDek = 0;
+    function chyba(kde, e) {
+      if (moje !== dabPoradi) { return; }
+      dabPryc(m);
+      dabPocet('chyba');
+      if (dabPodrobne > 0) { dabPodrobne--; zapis('DUB|tv|chyba|' + kde + '|#' + id + '|' + zkChyba(e)); }
+      dabVysledek('chyba', 0, id);
+    }
+    dabZdroje.push(m);
+    if (dabPocty && dabZdroje.length > (dabPocty.soubezne || 0)) { dabPocty.soubezne = dabZdroje.length; }
+    function hraj(n) {
+      var s, ms;
+      if (moje !== dabPoradi) { return; }
+      try {
+        s = ctx.createBufferSource();
+        s.buffer = n.buf;
+        if (s.playbackRate && n.rychlost !== 1) { s.playbackRate.value = n.rychlost; }
+        s.connect(ctx.destination);
+        s.onended = function () {
+          dabPryc(m);
+          try { s.disconnect(); } catch (e) { /* nothing */ }
+        };
+        m.s = s;
+        dabHodinyZkontroluj(ctx);
+        if (!s.start) { s.noteOn(0); } else if (n.od) { s.start(0, n.od); } else { s.start(0); }
+      } catch (e) { m.s = null; chyba('webaudio', e); return; }
+      ms = Date.now() - zacatek;
+      dabVysledek('hraje', 0, id, ms);
+      if (dabPocty) {
+        dabPocty.ticho = (dabPocty.ticho || 0) + n.ticho;
+        dabPocty.tichoMax = Math.max(dabPocty.tichoMax || 0, n.ticho);
+        if (predem) { dabPocty.predem = (dabPocty.predem || 0) + 1; }
+        if (rozbaleni >= 0) {
+          dabPocty.rozbaleniN = (dabPocty.rozbaleniN || 0) + 1;
+          dabPocty.rozbaleni = (dabPocty.rozbaleni || 0) + rozbaleni;
+          dabPocty.rozbaleniMax = Math.max(dabPocty.rozbaleniMax || 0, rozbaleni);
+        }
+      }
+      dabPocet('hraje', ms);
+      if (dabPodrobne > 0) {
+        dabPodrobne--;
+        zapis('DUB|tv|hraje|#' + id + '|start=' + ms + 'ms|rychlost=' + n.tempo + '|zdroj=webaudio-' + odkud +
+          (rozbaleni >= 0 ? '|rozbaleni=' + rozbaleni + 'ms' : '') + '|uprava=' + n.uprava + 'ms|ticho=' + n.ticho + 'ms' +
+          (hdmi ? '|hdmi=' + pred : ''));
+      }
+      dabVystup(ctx);
+      dabHlidej(hdmi, pred);
+    }
+    if (predem) { odkud = 'predem'; hraj(predem); return; }
+    function dekodovano(buf) {
+      if (moje !== dabPoradi) { return; }
+      rozbaleni = Date.now() - tDek;
+      hraj(dabPriprav(ctx, buf, dabTempo(z)));
+    }
+    function dekoduj(b) {
+      tDek = Date.now();
+      try {
+        ctx.decodeAudioData(b, dekodovano, function (e) { chyba('dekodovani', e || 'nejde'); });
+      } catch (e) { chyba('dekodovani', e); }
+    }
+    if (data && window.atob) { try { bajty = dabBajty(data); } catch (e) { bajty = null; } }
+    if (bajty) { dekoduj(bajty); return; }
+    if (!adresa) { chyba('zdroj', 'bez nahrávky'); return; }
+    odkud = 'adresa';
+    zkNacti(adresa, 'arraybuffer', function (ch, d) {
+      if (moje !== dabPoradi) { return; }
+      if (ch) { chyba('stazeni', ch); return; }
+      dekoduj(d);
+    });
+  }
+
+  function dabPrehraj(z) {
+    var data = dabData(z);
+    var adresa = dabAdresa(z);
+    var src = adresa || data;
+    var ctx = null, hotova;
+    try {
+      // short command: the recording should be here already
+      if (z && z.pripraveno === true && !src) {
+        hotova = dabNajdi(z.id, z.otisk);
+        ctx = hotova && !dabVypnuto ? dabKontext() : null;
+        if (!ctx) {
+          dabPocet('chybi');
+          dabOdpoved(typeof z.id === 'number' ? z.id : 0, 'chybi', 0);
+          return;
+        }
+        dabStart = Date.now();
+        dabId = z.id;
+        dabNahlaseno = -1;
+        dabPocet('prijato');
+        if (dabZdroje.length >= DAB_SOUBEZNE) { dabPocet('strop'); return; }
+        dabWebAudio(z, null, null, ctx, hotova.n);
+        return;
+      }
+      // a message without sound stops everything (end of reading); a new recording does not cut the playing ones
+      if (!src) { dabZastav(); dabSouhrn(); return; }
+      dabStart = Date.now();
+      dabId = typeof z.id === 'number' ? z.id : 0;
+      dabNahlaseno = -1;
+      if (dabVypnuto) { dabPocet('prijato'); dabPocet('chyba'); dabVysledek('chyba', 0); return; }
+      try { ctx = dabKontext(); } catch (e) { ctx = null; if (dabPodrobne > 0) { dabPodrobne--; zapis('DUB|tv|chyba|kontext|' + zkChyba(e)); } }
+      if (ctx) {
+        dabPocet('prijato');
+        if (dabZdroje.length >= DAB_SOUBEZNE) { dabPocet('strop'); return; }
+        dabWebAudio(z, data, adresa, ctx);
+        return;
+      }
+      // LG: <audio> would take the hardware decoder from the HDMI input (no game sound) – the phone plays instead
+      if (P.platforma === 'webos') {
+        dabPocet('prijato');
+        dabPocet('chyba');
+        if (dabPodrobne > 0) { dabPodrobne--; zapis('DUB|tv|chyba|bez Web Audio|#' + dabId); }
+        dabVysledek('chyba', 0);
+        return;
+      }
+      if (typeof window.Audio === 'undefined') {
         if (src && dabPodrobne > 0) { dabPodrobne--; zapis('DUB|tv|chyba|Audio chybí'); }
         return;
       }
@@ -1883,9 +2369,11 @@
           var ms = Date.now() - dabStart;
           dabStart = 0;
           dabPocet('hraje', ms);
+          dabVysledek('hraje');
           if (dabPodrobne > 0) {
             dabPodrobne--;
-            zapis('DUB|tv|hraje|#' + dabId + '|start=' + ms + 'ms|rychlost=' + dabZvuk.playbackRate);
+            zapis('DUB|tv|hraje|#' + dabId + '|start=' + ms + 'ms|rychlost=' + dabZvuk.playbackRate +
+              '|zdroj=' + (/^http/.test(dabZvuk.currentSrc || dabZvuk.src || '') ? 'adresa' : 'data'));
           }
         });
         dabZvuk.addEventListener('error', function () {
@@ -1895,6 +2383,8 @@
       }
       dabStart = Date.now();
       dabId = typeof z.id === 'number' ? z.id : 0;
+      dabNahlaseno = -1;
+      dabZaloha = adresa && data ? data : null;
       dabPocet('prijato');
       dabZvuk.src = src;
       if (typeof z.rychlost === 'number' && z.rychlost >= 0.5 && z.rychlost <= 2) { dabZvuk.playbackRate = z.rychlost; }
@@ -2219,6 +2709,10 @@
           vychozi: z.sporicVychozi === true });
         return;
       }
+      if (z.typ === 'dabingPredem') {
+        dabPripravPredem(z);
+        return;
+      }
       if (z.typ === 'prehraj') {
         dabPrehraj(z);
         return;
@@ -2321,7 +2815,7 @@
     // platform and version: from these the Android guide recognizes that the app is installed on the TV;
     // hdmi = selected (or remembered) input, missing on the start screen before the first choice
     try {
-      ws.send(JSON.stringify({ typ: 'pripojeno', televize: udaje.model, system: udaje.system,
+      ws.send(JSON.stringify({ typ: 'pripojeno', dabingPredem: !!((window.AudioContext || window.webkitAudioContext) && window.atob), televize: udaje.model, system: udaje.system,
         hdmi: prijem ? prijem.hdmi : (pametHdmi() || undefined),
         aplikace: 'ReCaption', platforma: P.platforma, verze: P.verze }));
     } catch (e) { zapis('ohlášení se nepodařilo poslat'); }
@@ -2540,7 +3034,7 @@
     rucniOtevreny = true;
     el('ra-chyba').textContent = '';
     pole.value = String(pamet('rucni') || '').replace(/^ws:\/\//, '').replace(':' + PORT, '');
-    el('rucni').style.display = 'flex';
+    ukazFlex(el('rucni'));
     if (pole.focus) { try { pole.focus(); } catch (e) { /* without focus it just does not type right away */ } }
     zapis('okno adresa telefonu');
   }
@@ -2760,7 +3254,7 @@
     el('dz-ano').className = 'tl mensi' + (i === 1 ? ' vybrane' : '');
   }
   function dotazUkaz() {
-    el('dotaz').style.display = 'flex';
+    ukazFlex(el('dotaz'));
     dotazOznac(0);
     zapis('dotaz na ukončení');
   }

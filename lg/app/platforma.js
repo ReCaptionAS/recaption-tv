@@ -1,8 +1,8 @@
 /*
  * ReCaption on TV – the part only for LG TVs (webOS).
  *
- * Everything else (app.js, style.css, index.html) is the same in the app for Samsung TVs too
- * (tizen/app); the APK build checks that the files have not diverged (task samsungBalicek). Here is only
+ * Everything else (app.js, style.css, index.html) is shared with the app for Samsung TVs and lives
+ * only in tv-spolecne; the build puts the packages together (buildSrc TvSlozeni.kt). Here is only
  * what is done differently on LG: queries to the TV system, picture from the HDMI input, network address,
  * the Back button, exit and launch parameters. app.js calls only functions from window.ReCaptionTv.
  *
@@ -76,7 +76,7 @@
 
   window.ReCaptionTv = {
     platforma: 'webos',
-    verze: '1.7.8',
+    verze: '1.7.14',
     // The special package for the LG store (task :app:lgObchod) has true here: without the Support (button) square.
     // In the repo and in regular releases (APK, tv.yml, upload from the phone) always false. Do not change by hand.
     obchod: false,

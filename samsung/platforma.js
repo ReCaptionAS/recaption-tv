@@ -1,7 +1,7 @@
 /*
  * ReCaption on TV – the part only for Samsung TVs (Tizen).
  *
- * The shared app.js (the same file as in the LG app) calls only members of window.ReCaptionTv; everything
+ * The shared app.js (tv-spolecne, one file for LG and Samsung) calls only members of window.ReCaptionTv; everything
  * that is done differently on Samsung lives here: queries to the TV system, picture from the HDMI input,
  * network address, the Back button, exit, launch parameters and keeping the screensaver away.
  *
@@ -13,7 +13,7 @@
 (function () {
   'use strict';
 
-  var VERZE = '1.7.8';
+  var VERZE = '1.7.14';
 
   var LIMIT_SYSTEMU = 5000; // ms to wait for a system property
   var LIMIT_HOST_PC = 2000; // ms to wait for the TV's local REST interface
