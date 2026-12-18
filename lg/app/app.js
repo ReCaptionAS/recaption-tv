@@ -236,6 +236,43 @@
     }
   };
 
+  // The special package for the LG store (platforma.js obchod: true, task :app:lgObchod) – replacement texts without
+  // names of other companies or their products (LG rejected the submission on 14 Dec 2026: „Mentioning other companies“).
+  // Only these keys differ; an empty text hides its line (the trademark note is not needed without the names).
+  // Regular releases keep TEXTY unchanged. Checked by the store text test.
+  var TEXTY_OBCHOD = {
+    cs: {
+      otazka: 'Vstup s herní konzolí',
+      np_1: 'Do telefonu, tabletu nebo počítače nainstalovat bezplatnou aplikaci ReCaption: recaption.pages.dev',
+      np_2: 'Podle průvodce v ní spárovat herní konzoli. Zařízení musí být ve stejné domácí síti jako televize.',
+      np_3: 'V ReCaptionu v telefonu nebo počítači zvolit Nastavení → Typ TV podle této televize a spustit překlad.',
+      np_4: 'Tady v televizi vybrat vstup HDMI s herní konzolí. Volba se zapamatuje – příště se hra ukáže hned po spuštění. Televize si ReCaption v síti najde sama.',
+      np_sony: '',
+      lc_2: 'Zdrojový kód: odkaz na stránce recaption.pages.dev (Licence).',
+      lc_3: 'Písma: SIL Open Font License (fonty/OFL.txt). Další licence: soubor NOTICE ve zdrojovém kódu.',
+      cislo_pod: 'Naskenujte čtvereček telefonem a namiřte ho na osmimístné číslo z herní konzole (nebo číslo opište na stránce).'
+    },
+    en: {
+      otazka: 'Game console input',
+      np_1: 'Install the free ReCaption app on a phone, tablet or computer: recaption.pages.dev',
+      np_2: 'Follow its guide to pair your game console. The device must be in the same home network as the TV.',
+      np_3: 'In ReCaption on the phone or computer, choose Settings → TV type matching this TV and start translating.',
+      np_4: 'Here on the TV, choose the HDMI input of your game console. The choice is remembered – next time the game shows right after start. The TV finds ReCaption in the network by itself.',
+      np_sony: '',
+      lc_2: 'Source code: linked on recaption.pages.dev (Licence).',
+      lc_3: 'Fonts: SIL Open Font License (fonty/OFL.txt). Other licenses: the NOTICE file in the source code.',
+      cislo_pod: 'Scan the code with your phone and point it at the 8-digit number on the game console (or type the number on the page).'
+    }
+  };
+
+  // Texts of one language; in the LG store package with the replacements from TEXTY_OBCHOD.
+  function textyJazyka(kod) {
+    var zaklad = TEXTY[kod], nahrady = P.obchod && TEXTY_OBCHOD[kod], vysledek = {}, k;
+    if (!nahrady) { return zaklad; }
+    for (k in zaklad) { if (zaklad.hasOwnProperty(k)) { vysledek[k] = nahrady.hasOwnProperty(k) ? nahrady[k] : zaklad[k]; } }
+    return vysledek;
+  }
+
   // Example: an in-game subtitle and its translation.
   var UKAZKA = [
     ['We need to get across the river.', 'Musíme se dostat na druhou stranu řeky.'],
@@ -258,7 +295,7 @@
 
   var PORT = 8787;
   var jazyk = 'en';
-  var T = TEXTY.en;
+  var T = textyJazyka('en');
   var strana = 'domu';
   var vybrane = 0;
   var casovace = [];
@@ -412,7 +449,7 @@
     var i;
     var prvky = document.querySelectorAll('[data-t]');
     jazyk = /^(cs|sk)/i.test(kod || '') ? 'cs' : 'en';
-    T = TEXTY[jazyk];
+    T = textyJazyka(jazyk);
     document.documentElement.lang = jazyk;
     for (i = 0; i < prvky.length; i++) {
       prvky[i].textContent = T[prvky[i].getAttribute('data-t')] || '';
@@ -3062,6 +3099,10 @@
   // Full-screen overview even without a connection to the phone: version, TV address, connection, where it is searching,
   // last 20 log lines (the log never contains subtitle text). OK / Back closes.
   var stavSpojeniOtevreny = false, stavSpojeniCasovac = null;
+  // LG store package: the log on screen must not name other companies' products (LG rejection 14 Dec 2026) – e.g. the
+  // browser name in a line from the TV or a device name in a line from the phone; the log sent to the phone is unchanged.
+  var ZNACKY = /\b(AppleWebKit|Mozilla|Gecko|KHTML|Safari|Chrom(e|ium)|Android|Google?|PlayStation|PS ?[1-5]|Sony|Samsung|Tizen|Windows|Mac ?OS|Mac|iPhone?|iPad|iOS|Apple?|Xbox|Microsoft|Nintendo|GitHub)(u|em|y|ů|ům|ech|ovi|a|e|ou|i)?(?![A-Za-z0-9])/gi;
+  function bezZnacek(text) { return String(text).replace(ZNACKY, '…'); }
   function stavSpojeniKresli() {
     var o = el('ss-obsah'), radky = [], i, d = new Date(), r, zac;
     function radek(popis, hodnota) { radky.push([popis, hodnota]); }
@@ -3096,7 +3137,7 @@
     for (i = zac; i < zaznam.length; i++) {
       r = document.createElement('div');
       r.className = 'ss-zaznam';
-      r.textContent = zaznam[i];
+      r.textContent = P.obchod ? bezZnacek(zaznam[i]) : zaznam[i];
       o.appendChild(r);
     }
     r = document.createElement('div');
@@ -3926,7 +3967,8 @@
 
   // Order: tag in the URL (screenshots), language chosen by button, otherwise the TV's language.
   var zvoleny = vynuceny || pamet('jazyk');
-  zapis('start ReCaption ' + P.platforma + ' ' + P.verze + ' · ' + String(navigator.userAgent || '?').substring(0, 120));
+  // (the LG store package without the browser identification – it names other companies' products, see bezZnacek)
+  zapis('start ReCaption ' + P.platforma + ' ' + P.verze + (P.obchod ? '' : ' · ' + String(navigator.userAgent || '?').substring(0, 120)));
   // new log lines go to Android in batches (outside `casovace`, those are cleared by every screen switch)
   setInterval(function () { posliZaznam(spojeni); }, 10000);
   nastavJazyk(zvoleny || navigator.language);
