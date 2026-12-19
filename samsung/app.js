@@ -84,6 +84,7 @@
       kd_ne: 'Zůstat',
       ovladani: '◀ ▶ ▲ ▼ výběr · OK: potvrdit · Zpět: ukončit aplikaci',
       st_hledam: 'hledá se…',
+      st_neodpovida: 'telefon nebo počítač neodpovídá · otevři na něm ReCaption',
       st_pripojeno: 'připojeno',
       st_hostpc: 'Pro aktualizaci aplikace v TV zadat v režimu vývojáře novou adresu: %s',
       st_vstup: 'nejde otevřít',
@@ -189,6 +190,7 @@
       kd_ne: 'Stay',
       ovladani: '◀ ▶ ▲ ▼ select · OK: confirm · Back: exit app',
       st_hledam: 'searching…',
+      st_neodpovida: 'phone or computer not answering · open ReCaption on it',
       st_pripojeno: 'connected',
       st_hostpc: 'To update the TV app, enter the new address in Developer mode: %s',
       st_vstup: 'cannot open',
@@ -500,8 +502,10 @@
     var r = [];
     if (!naDomu && !prijem) { return r; }
     // waiting for connection: a single line about ReCaption (since 1.5.16, owner's request – HDMI and lines from Android make no sense there)
+    // a whole round over the network found nothing (since 1.7.15): say what helps – ReCaption on the phone answers only while it is
+    // open or translating; the search goes on by itself
     // ceka: a faint running bar under the line (since 1.5.18, owner's request) – only when really searching
-    if (!spojeni) { r.push(stav.bezSite ? { barva: 'pozor', text: T.st_sit } : { barva: 'pozor', text: 'ReCaption · ' + T.st_hledam, ceka: true }); return r; }
+    if (!spojeni) { r.push(stav.bezSite ? { barva: 'pozor', text: T.st_sit } : { barva: 'pozor', text: 'ReCaption · ' + (sitPrazdnych > 0 ? T.st_neodpovida : T.st_hledam), ceka: true }); return r; }
     // Order (since 1.6.10, owner's request): first what the player must do, and the first line from the phone („Telefon · překlad
     // neběží / běží“) always before the TV line „ReCaption · připojeno“. So: the first line from the phone if it is orange,
     // then an HDMI input problem, other orange lines from the phone, the first line from the phone if it is OK,
@@ -3171,6 +3175,7 @@
         sitPrazdnych++;
         ms = SIT_ODSTUPY[Math.min(sitPrazdnych, SIT_ODSTUPY.length) - 1];
         zapis('v síti nic nenalezeno, zkusím za ' + Math.round(ms / 1000) + ' s');
+        stavKresli();
       }
       sitPozdeji(hledej, ms);
     }

@@ -13,7 +13,7 @@
 (function () {
   'use strict';
 
-  var VERZE = '1.7.14';
+  var VERZE = '1.7.15';
 
   var LIMIT_SYSTEMU = 5000; // ms to wait for a system property
   var LIMIT_HOST_PC = 2000; // ms to wait for the TV's local REST interface
